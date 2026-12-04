@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Console\Commands\GenerarSitio;
 use App\Models\Profile;
+use App\Models\Tarjeta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -14,10 +15,20 @@ class SeoTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Cliente con su tarjeta activada (servicio vigente o vencido). */
+    private function cliente(bool $vigente = true): User
+    {
+        $user = User::factory()->create();
+        Tarjeta::create(['user_id' => $user->id, 'nfc_uid' => 'UID-' . $user->id, 'activada_en' => now()->subDays(10),
+            'vence_en' => $vigente ? now()->addDays(300) : now()->subDay()]);
+
+        return $user;
+    }
+
     private function perfil(array $datos = []): Profile
     {
         return Profile::create($datos + [
-            'user_id' => User::factory()->create()->id, 'nickname' => 'sofia', 'tipo_perfil' => 'corporativo',
+            'user_id' => $this->cliente()->id, 'nickname' => 'sofia', 'tipo_perfil' => 'corporativo',
             'nombre' => 'Sofía Rojas', 'profesion' => 'Arquitecta', 'bio' => "Diseño casas\nque se viven.",
             'telefono' => '+57 300 111 2233', 'correo_contacto' => 'sofia@example.com',
             'redes_sociales' => [['id' => 'ig', 'usuario' => '@sofia.arq']],
@@ -65,6 +76,27 @@ class SeoTest extends TestCase
         \Illuminate\Support\Facades\Cache::forget('seo.mapa-perfiles');
         $this->assertStringNotContainsString('prueba-vacia', $this->get('/sitemap-perfiles.xml')->getContent());
         $this->assertNotFalse(simplexml_load_string($xml));
+    }
+
+    public function test_google_no_guarda_perfiles_de_prueba_sin_servicio_ni_de_la_lista(): void
+    {
+        $this->perfil();
+        $this->perfil(['nickname' => 'Prueba', 'user_id' => $this->cliente()->id]);
+        $this->perfil(['nickname' => 'sin-tarjeta', 'user_id' => User::factory()->create()->id]);
+        $this->perfil(['nickname' => 'vencido', 'user_id' => $this->cliente(false)->id]);
+        $this->perfil(['nickname' => 'del-admin', 'user_id' => User::factory()->create(['es_admin' => true])->id]);
+
+        $xml = $this->get('/sitemap-perfiles.xml')->getContent();
+
+        foreach (['sofia', 'del-admin'] as $sale) {
+            $this->assertStringContainsString('<loc>' . Profile::urlPublica($sale) . '</loc>', $xml);
+            $this->assertStringContainsString('content="index, follow, max-image-preview:large"', $this->get('/' . $sale)->getContent());
+        }
+        foreach (['Prueba', 'sin-tarjeta', 'vencido'] as $noSale) {
+            $this->assertStringNotContainsString('<loc>' . Profile::urlPublica($noSale) . '</loc>', $xml);
+            // El perfil se sigue viendo, pero Google no lo guarda
+            $this->assertStringContainsString('<meta name="robots" content="noindex, follow">', $this->get('/' . $noSale)->assertOk()->getContent());
+        }
     }
 
     public function test_robots_protege_lo_privado_y_anuncia_los_dos_mapas(): void
