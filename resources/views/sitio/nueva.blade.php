@@ -597,6 +597,17 @@
                 <a href="{{ $ir($codigo, 'tarjeta', 'crystal') }}">Tarjeta NFC Crystal</a>
                 <a href="{{ $ir($codigo, 'preguntas') }}">Preguntas frecuentes</a>
             </nav>
+            {{-- Guías, profesiones y ciudades (enlaces internos para que Google las encuentre) --}}
+            @foreach (['guia' => 'Guías', 'profesion' => 'Por profesión', 'ciudad' => 'Por ciudad'] as $tipo => $rotulo)
+                @if ($grupo = \App\Console\Commands\GenerarSitio::contenidosDe($codigo, $tipo))
+                    <nav aria-label="{{ $rotulo }}">
+                        <b>{{ $rotulo }}</b>
+                        @foreach ($grupo as $clave => $c)
+                            <a href="{{ $ir($codigo, 'contenido', $clave) }}">{{ $c[$version['idioma']]['corto'] }}</a>
+                        @endforeach
+                    </nav>
+                @endif
+            @endforeach
             <nav aria-label="Tu cuenta">
                 <b>Tu cuenta</b>
                 <a href="{{ $portal }}/login">Iniciar sesión</a>

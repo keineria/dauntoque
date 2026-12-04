@@ -110,6 +110,50 @@ class SeoTest extends TestCase
         $this->assertContains('sitemap-perfiles.xml', config('perfiles.reservados'));
     }
 
+    public function test_el_sitio_genera_guias_profesiones_y_ciudades_con_su_seo(): void
+    {
+        $carpeta = sys_get_temp_dir() . '/sitio-contenido-' . uniqid();
+        $this->artisan('sitio:generar', ['--destino' => $carpeta, '--base' => '', '--indexar' => true])->assertSuccessful();
+        $leer = fn (string $ruta) => File::exists("$carpeta/$ruta/index.html") ? File::get("$carpeta/$ruta/index.html") : null;
+        $bogota = $leer('es-co/tarjeta-nfc-bogota');
+        $guia = $leer('es-co/guias/que-es-una-tarjeta-nfc');
+        $guiaEn = $leer('en-us/guides/what-is-an-nfc-business-card');
+        $realtors = $leer('en-us/nfc-business-card-for-realtors');
+        $bogotaUsa = $leer('es-us/tarjeta-nfc-bogota');
+        $inicio = $leer('es-co');
+        $inicioEn = $leer('en-us');
+        $mapa = File::get("$carpeta/sitemap.xml");
+        File::deleteDirectory($carpeta);
+
+        // Cada página existe solo en sus versiones: Bogotá solo en Colombia
+        $this->assertNotNull($bogota);
+        $this->assertNull($bogotaUsa);
+        $this->assertStringContainsString('<title>Tarjeta de presentación NFC en Bogotá | DaUnToque</title>', $bogota);
+        $this->assertStringContainsString('<h1>Tarjeta de presentación NFC en Bogotá</h1>', $bogota);
+        $this->assertStringContainsString('<link rel="canonical" href="https://dauntoque.com/es-co/tarjeta-nfc-bogota/">', $bogota);
+        $this->assertStringNotContainsString('<link rel="alternate" hreflang="en-US"', $bogota);
+        $this->assertStringContainsString('$299.900 COP', $bogota);
+        // La guía enlaza sus versiones en los tres idiomas y trae artículo, preguntas y migas
+        $this->assertStringContainsString('<link rel="alternate" hreflang="en-US" href="https://dauntoque.com/en-us/guides/what-is-an-nfc-business-card/">', $guia);
+        $this->assertStringContainsString('<link rel="alternate" hreflang="x-default" href="https://dauntoque.com/en-us/guides/what-is-an-nfc-business-card/">', $guia);
+        $this->assertStringContainsString('"@type":"Article"', $guia);
+        $this->assertStringContainsString('"@type":"FAQPage"', $guia);
+        $this->assertStringContainsString('"@type":"BreadcrumbList"', $guia);
+        $this->assertStringContainsString('<html lang="en-US"', $guiaEn);
+        $this->assertStringContainsString('"@type":"WebPage"', $realtors);
+        preg_match_all('#<script type="application/ld\+json">(.+?)</script>#s', $bogota . $guia . $realtors, $bloques);
+        foreach ($bloques[1] as $json) {
+            $this->assertIsArray(json_decode($json, true));
+        }
+        // Enlaces internos desde el inicio (portada nueva y clásica) y entrada en el mapa del sitio
+        $this->assertStringContainsString('href="/es-co/tarjeta-nfc-bogota/"', $inicio);
+        $this->assertStringContainsString('href="/en-us/guides/what-is-an-nfc-business-card/"', $inicioEn);
+        $this->assertStringNotContainsString('tarjeta-nfc-bogota', $inicioEn);
+        $this->assertStringContainsString('<loc>https://dauntoque.com/es-co/tarjeta-nfc-medellin/</loc>', $mapa);
+        $this->assertStringContainsString('<loc>https://dauntoque.com/en-us/guides/nfc-vs-paper-business-cards/</loc>', $mapa);
+        $this->assertNotFalse(simplexml_load_string($mapa));
+    }
+
     public function test_el_sitio_generado_trae_metadatos_completos(): void
     {
         $carpeta = sys_get_temp_dir() . '/sitio-seo-' . uniqid();

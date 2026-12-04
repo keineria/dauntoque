@@ -55,6 +55,13 @@ class GenerarSitio extends Command
     /** Versiones que tienen la portada nueva (vista sitio.nueva, por ahora solo en español de Colombia). */
     public const CON_PORTADA_NUEVA = ['es-co'];
 
+    /**
+     * Páginas de contenido (ciudades, profesiones y guías) de resources/sitio/contenidos.php:
+     * clave => ['tipo', 'versiones' => [codigo => ruta], 'es' => textos, 'en' => textos].
+     * Cada página existe solo en las versiones que nombra.
+     */
+    public static array $contenidos = [];
+
     public function handle(): int
     {
         $destino = $this->ruta($this->option('destino'));
@@ -66,6 +73,7 @@ class GenerarSitio extends Command
 
         $mercados = $this->mercados();
         $textos = require $fuente . '/textos.php';
+        self::$contenidos = is_file($fuente . '/contenidos.php') ? require $fuente . '/contenidos.php' : [];
         $paginas = [];
         $redirigir = [];
 
@@ -123,6 +131,9 @@ class GenerarSitio extends Command
                 $paginas[] = $this->pagina('tarjeta', $comun + ['acabado' => $acabado]);
             }
             $paginas[] = $this->pagina('preguntas', $comun);
+            foreach (self::contenidosDe($codigo) as $clave => $c) {
+                $paginas[] = $this->pagina('contenido', $comun + ['acabado' => $clave, 'contenido' => $c[$version['idioma']]]);
+            }
         }
 
         foreach ($paginas as $p) {
@@ -292,13 +303,27 @@ class GenerarSitio extends Command
         ];
     }
 
-    /** Ruta de una página dentro de una versión: '' (inicio), 'tarjetas/crystal', 'faq'… */
-    public static function rutaDe(string $codigo, string $vista, ?string $acabado = null): string
+    /**
+     * Páginas de contenido de una versión, en el orden del archivo.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function contenidosDe(string $codigo, ?string $tipo = null): array
+    {
+        return array_filter(self::$contenidos, fn ($c) => isset($c['versiones'][$codigo]) && ($tipo === null || $c['tipo'] === $tipo));
+    }
+
+    /**
+     * Ruta de una página dentro de una versión: '' (inicio), 'tarjetas/crystal', 'faq'…
+     * En las páginas de contenido $acabado es la clave de la página; null si no existe en esa versión.
+     */
+    public static function rutaDe(string $codigo, string $vista, ?string $acabado = null): ?string
     {
         $v = self::VERSIONES[$codigo];
 
         return match ($vista) {
             'tarjeta' => $v['tarjetas'] . '/' . ($acabado ?? self::ACABADOS[0]),
+            'contenido' => self::$contenidos[$acabado]['versiones'][$codigo] ?? null,
             'preguntas' => $v['preguntas'],
             'nueva' => 'nueva',
             'clasica' => 'clasica',
@@ -313,9 +338,12 @@ class GenerarSitio extends Command
         $base = $datos['base'];
         $datos['vista'] = $vista;
         $datos['ruta'] = self::rutaDe($datos['codigo'], $vista, $acabado);
-        // URL pública definitiva (canonical y hreflang), aunque la prueba viva en otra ruta
-        $datos['canonica'] = function (string $codigo) use ($vista, $acabado, $datos) {
+        // URL pública definitiva (canonical y hreflang), aunque la prueba viva en otra ruta; null si la página no existe en esa versión
+        $datos['canonica'] = function (string $codigo) use ($vista, $acabado, $datos): ?string {
             $ruta = self::rutaDe($codigo, in_array($vista, self::SIN_INDEXAR, true) ? 'inicio' : $vista, $acabado);
+            if ($ruta === null) {
+                return null;
+            }
 
             return $datos['dominio'] . '/' . $codigo . '/' . ($ruta === '' ? '' : $ruta . '/');
         };
@@ -323,7 +351,8 @@ class GenerarSitio extends Command
         $datos['ir'] = function (string $codigo, ?string $otraVista = null, ?string $otroAcabado = null) use ($vista, $acabado, $base, $datos) {
             // La portada de prueba o de respaldo solo existe en su versión: en las demás, lleva al inicio
             $misma = in_array($vista, self::SIN_INDEXAR, true) && $codigo !== $datos['codigo'] ? 'inicio' : $vista;
-            $ruta = self::rutaDe($codigo, $otraVista ?? $misma, $otroAcabado ?? $acabado);
+            // Una página de contenido que no existe en esa versión lleva a su inicio
+            $ruta = self::rutaDe($codigo, $otraVista ?? $misma, $otroAcabado ?? $acabado) ?? '';
 
             return $base . '/' . $codigo . '/' . ($ruta === '' ? '' : $ruta . '/');
         };
