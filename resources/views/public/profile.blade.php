@@ -15,7 +15,7 @@
     <meta name="theme-color" content="{{ $datos['color'] }}">
     <link rel="canonical" href="{{ $datos['enlace'] }}">
     {{-- Vista previa al compartir el enlace (WhatsApp, redes, mensajes) --}}
-    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="robots" content="{{ ($indexar ?? true) ? 'index, follow, max-image-preview:large' : 'noindex, follow' }}">
     <meta property="og:type" content="profile">
     <meta property="og:site_name" content="DaUnToque">
     <meta property="og:locale" content="es_CO">

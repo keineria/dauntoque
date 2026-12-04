@@ -14,7 +14,7 @@
     @if ($indexar)<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">@else<meta name="robots" content="noindex, nofollow">@endif
     <link rel="canonical" href="{{ $canonica($codigo) }}">
     @foreach ($versiones as $c => $v)
-        <link rel="alternate" hreflang="{{ $v['hreflang'] }}" href="{{ $canonica($c) }}">
+        @if ($canonica($c))<link rel="alternate" hreflang="{{ $v['hreflang'] }}" href="{{ $canonica($c) }}">@endif
     @endforeach
     @include('sitio._hreflang')
     <meta name="theme-color" content="#0d0f10">
@@ -130,6 +130,14 @@
                 <a href="{{ $ir($codigo, 'tarjeta', 'crystal') }}">{{ $t['acabados']['crystal']['nombre'] }}</a>
                 <a href="{{ $ir($codigo, 'preguntas') }}">{{ $t['nav']['preguntas'] }}</a>
             </nav>
+            {{-- Guías, profesiones y ciudades de esta versión (enlaces internos para que Google las encuentre) --}}
+            @if ($enlacesContenido = \App\Console\Commands\GenerarSitio::contenidosDe($codigo))
+                <nav aria-label="{{ $t['nav']['recursos'] }}">
+                    @foreach ($enlacesContenido as $clave => $c)
+                        <a href="{{ $ir($codigo, 'contenido', $clave) }}">{{ $c[$version['idioma']]['corto'] }}</a>
+                    @endforeach
+                </nav>
+            @endif
             <nav aria-label="{{ $t['nav']['pais'] }}">
                 @foreach ($versiones as $c => $v)
                     <a href="{{ $ir($c) }}" hreflang="{{ $v['hreflang'] }}" data-version="{{ $c }}">{{ $t['versiones'][$c] }}</a>

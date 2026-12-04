@@ -455,10 +455,24 @@ button { font-family: inherit; }
 .cierre h2 { font-size: clamp(34px, 5.6vw, 64px); max-width: 16ch; }
 .cierre-nota { font-size: 14px; }
 
+/* Páginas de contenido: guías, profesiones y ciudades (vista sitio.contenido) */
+.prosa { max-width: 760px; display: grid; gap: 34px; }
+.prosa h2 { font-size: clamp(24px, 3vw, 32px); margin-bottom: 12px; }
+.prosa p + p, .prosa p + ul, .prosa ul + p { margin-top: 12px; }
+.prosa ul { padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.prosa li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.prosa li svg { color: var(--signal); margin-top: 3px; }
+.prosa .faq { margin-top: 4px; }
+.migas-claro { font-size: 14px; color: var(--mut-l); margin-bottom: 18px; }
+.migas-claro a { color: inherit; }
+.relacionados { display: flex; flex-wrap: wrap; gap: 10px; }
+.relacionados a { border: 1px solid var(--line-l); border-radius: 999px; padding: 9px 16px; text-decoration: none; color: var(--txt-l); font-weight: 600; font-size: 15px; background: #fff; }
+.relacionados a:hover, .relacionados a:focus-visible { border-color: var(--signal); color: var(--signal); }
+
 /* Pie */
 .pie { border-top: 1px solid var(--line-d); padding-block: 40px 48px; color: var(--mut-d); font-size: 14px; }
 .pie .wrap { display: grid; gap: 22px; }
-@media (min-width: 760px) { .pie .wrap { grid-template-columns: 1.4fr 1fr 1fr; } }
+@media (min-width: 760px) { .pie .wrap { grid-template-columns: 1.4fr repeat(3, 1fr); } }
 .pie nav { display: grid; gap: 8px; align-content: start; }
 .pie a { text-decoration: none; color: var(--txt-d); font-weight: 500; }
 .pie a:hover { color: var(--signal-2); }

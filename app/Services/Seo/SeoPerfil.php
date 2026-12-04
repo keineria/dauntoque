@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Seo;
 
 use App\Models\Profile;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -101,6 +102,41 @@ class SeoPerfil
     }
 
     /**
+     * ¿Debe aparecer este perfil en Google? Solo los de clientes con servicio vigente (o del administrador),
+     * con contenido y que no estén en la lista de perfiles de prueba (config/perfiles.php, no_indexar).
+     * La misma regla arma el mapa de perfiles, así nunca se contradicen.
+     */
+    public static function indexable(Profile $perfil): bool
+    {
+        return DB::table('profiles')->where('profiles.id', $perfil->id)
+            ->where(fn (Builder $q) => self::reglaIndexable($q))
+            ->exists();
+    }
+
+    /** Condiciones SQL de un perfil indexable (ver indexable()). */
+    private static function reglaIndexable(Builder $q): void
+    {
+        $noIndexar = array_map('strtolower', (array) config('perfiles.no_indexar', []));
+        $admins = (array) config('chips.admins', []);
+
+        $q->whereNotNull('profiles.nombre')->where('profiles.nombre', '!=', '')
+            // Solo perfiles con contenido: los vacíos (sin foto y sin profesión ni descripción) le restan calidad al sitio
+            ->where(fn ($c) => $c->where(fn ($f) => $f->whereNotNull('profiles.foto_perfil')->where('profiles.foto_perfil', '!=', ''))
+                ->orWhere(fn ($f) => $f->whereNotNull('profiles.profesion')->where('profiles.profesion', '!=', ''))
+                ->orWhere(fn ($f) => $f->whereNotNull('profiles.bio')->where('profiles.bio', '!=', '')))
+            // Clientes con la tarjeta al día; las cuentas del administrador sirven de muestra
+            ->where(fn ($c) => $c->whereExists(fn ($t) => $t->selectRaw('1')->from('tarjetas')
+                ->whereColumn('tarjetas.user_id', 'profiles.user_id')->where('tarjetas.vence_en', '>', now()))
+                ->orWhereExists(fn ($u) => $u->selectRaw('1')->from('users')->whereColumn('users.id', 'profiles.user_id')
+                    ->where(fn ($a) => $a->where('users.es_admin', true)
+                        ->when($admins !== [], fn ($w) => $w->orWhereIn(DB::raw('LOWER(users.email)'), $admins)))));
+
+        if ($noIndexar !== []) {
+            $q->whereNotIn(DB::raw('LOWER(profiles.nickname)'), $noIndexar);
+        }
+    }
+
+    /**
      * Enlace permanente (primer perfil) de cada cliente con la fecha de su último cambio.
      *
      * @return array<int, array{loc: string, lastmod: string}>
@@ -112,11 +148,7 @@ class SeoPerfil
 
             return DB::table('profiles')
                 ->joinSub($cambios, 'c', 'c.maestro_id', '=', 'profiles.id')
-                ->whereNotNull('profiles.nombre')->where('profiles.nombre', '!=', '')
-                // Solo perfiles con contenido: los de prueba o vacíos (sin foto y sin profesión ni descripción) le restan calidad al sitio
-                ->where(fn ($q) => $q->where(fn ($f) => $f->whereNotNull('profiles.foto_perfil')->where('profiles.foto_perfil', '!=', ''))
-                    ->orWhere(fn ($f) => $f->whereNotNull('profiles.profesion')->where('profiles.profesion', '!=', ''))
-                    ->orWhere(fn ($f) => $f->whereNotNull('profiles.bio')->where('profiles.bio', '!=', '')))
+                ->where(fn (Builder $q) => self::reglaIndexable($q))
                 ->orderBy('profiles.id')
                 ->limit(self::LIMITE_MAPA)
                 ->get(['profiles.nickname', 'c.cambio'])
