@@ -10,7 +10,7 @@
         .bt-sw input:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(59,130,246,.35); }
         .bt-kpis { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin-bottom:18px; }
         @media (min-width: 900px) { .bt-kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); } .bt-grid { grid-template-columns:minmax(0, 1fr) 360px; } .bt-campos { grid-template-columns:minmax(0, 1fr) minmax(0, 1.6fr); } }
-        .bt-kpi { margin:0; padding:16px; }
+        .bt-kpis > .bt-kpi.dt-panel { margin:0; padding:16px; }
         .bt-kpi b { display:block; font-size:26px; line-height:1.1; font-variant-numeric:tabular-nums; }
         .bt-campos { display:grid; gap:12px; }
         .bt-corta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }

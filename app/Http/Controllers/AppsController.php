@@ -54,6 +54,7 @@ class AppsController extends Controller
                 'nombre' => 'Botón con enlace',
                 'resumen' => 'Pon en tu perfil botones con el nombre y el enlace que quieras. Cada uno tiene su enlace corto para compartir y ves cuántos clics recibe.',
                 'precio' => 'Gratis.',
+                'sin_vencimiento' => config('botones.precio_renovacion') === null,
                 'abrir' => '/dashboard/botones',
                 'activar' => '/dashboard/botones/activar',
                 'app' => $activas->get('botones'),

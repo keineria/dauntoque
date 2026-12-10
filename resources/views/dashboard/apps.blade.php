@@ -28,7 +28,7 @@
                 <p class="dt-sub" style="margin:0;flex:1">{{ $a['resumen'] }}</p>
                 @if(empty($a['proximamente']))
                     @if($activa)
-                        <span class="dt-sub" style="margin:0;font-size:12px">{{ $activa->vigente() ? 'Activa hasta el ' . $activa->vence_en->format('d/m/Y') . '.' : 'Venció el ' . $activa->vence_en->format('d/m/Y') . '.' }}</span>
+                        <span class="dt-sub" style="margin:0;font-size:12px">{{ !empty($a['sin_vencimiento']) && $activa->vigente() ? 'Activa. Es gratis.' : ($activa->vigente() ? 'Activa hasta el ' . $activa->vence_en->format('d/m/Y') . '.' : 'Venció el ' . $activa->vence_en->format('d/m/Y') . '.') }}</span>
                         <a class="dt-btn pri" href="{{ $a['abrir'] }}" style="justify-content:center">Abrir</a>
                     @else
                         <span class="dt-sub" style="margin:0;font-size:12px">{{ $a['precio'] }}</span>
