@@ -57,6 +57,10 @@
     .pp-btn:active { transform:scale(.98); }
     .pp-agenda { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:52px; margin:0 0 10px; padding:0 12px; border-radius:16px; background:var(--acc); color:var(--sobre); font-weight:800; font-size:15px; text-decoration:none; box-shadow:0 12px 28px -12px var(--acc); white-space:nowrap; }
     .pp-agenda:active { transform:scale(.98); }
+    .pp-bt { display:grid; gap:10px; width:100%; margin:14px 0 4px; }
+    .pp-bt-a { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:50px; padding:0 16px; box-sizing:border-box; border-radius:16px; border:1.5px solid color-mix(in srgb, var(--acc) 55%, transparent); background:color-mix(in srgb, var(--acc) 10%, var(--card)); color:var(--text); font-weight:700; font-size:15px; text-decoration:none; white-space:nowrap; overflow:hidden; }
+    .pp-bt-a:active { transform:scale(.98); }
+    .pp-bt-a:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
     .pp-btn:hover { filter:brightness(1.06); }
     .pp-btn.pri { background:var(--acc); color:var(--sobre); box-shadow:0 10px 24px -10px var(--acc); }
     .pp-btn.wa { background:#25d366; color:#06210f; }

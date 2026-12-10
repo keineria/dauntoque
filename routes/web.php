@@ -92,6 +92,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/activar', 'activar');
         Route::post('/ajustes', 'ajustes');
     });
+    // Botón con enlace (app adicional): botones propios con dirección corta que mide los clics
+    Route::controller(App\Http\Controllers\BotonesPanelController::class)->prefix('dashboard/botones')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/activar', 'activar');
+        Route::post('/', 'crear');
+        Route::post('/{id}', 'actualizar')->whereNumber('id');
+        Route::delete('/{id}', 'borrar')->whereNumber('id');
+    });
     // Agenda de citas (app adicional)
     Route::controller(App\Http\Controllers\AgendaPanelController::class)->prefix('dashboard/agenda')->group(function () {
         Route::get('/', 'index');
@@ -196,6 +204,8 @@ require __DIR__.'/auth.php';
 // ==========================================
 // RUTAS PÚBLICAS (Catch-All) - DEBEN IR AL FINAL
 // ==========================================
+// Dirección corta de la app "Botón con enlace": cuenta el clic y redirige (antes de la ruta comodín)
+Route::get('/b/{codigo}', App\Http\Controllers\BotonRedireccionController::class)->where('codigo', '[A-Za-z0-9]{4,16}')->middleware('throttle:120,1');
 Route::get('/{nickname}', [App\Http\Controllers\PublicProfileController::class, 'show']);
 Route::get('/{nickname}/vcf', [App\Http\Controllers\PublicProfileController::class, 'descargarVCF']);
 Route::get('/{nickname}/califica', [App\Http\Controllers\CalificamePublicaController::class, 'mostrar']);

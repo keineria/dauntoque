@@ -49,6 +49,16 @@ class AppsController extends Controller
                 'app' => $activas->get('musica'),
             ],
             [
+                'clave' => 'botones',
+                'icono' => '🔗',
+                'nombre' => 'Botón con enlace',
+                'resumen' => 'Pon en tu perfil botones con el nombre y el enlace que quieras. Cada uno tiene su enlace corto para compartir y ves cuántos clics recibe.',
+                'precio' => 'Gratis.',
+                'abrir' => '/dashboard/botones',
+                'activar' => '/dashboard/botones/activar',
+                'app' => $activas->get('botones'),
+            ],
+            [
                 'clave' => 'asistente',
                 'icono' => '🤖',
                 'nombre' => 'Asistente con IA',
