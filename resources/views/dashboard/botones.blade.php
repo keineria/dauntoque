@@ -24,7 +24,7 @@
     @if(!$app)
         <div class="dt-head">
             <div>
-                <h1 class="dt-h1">Botón con enlace</h1>
+                <h1 class="dt-h1">Botón enlace personalizado</h1>
                 <p class="dt-sub">Botones en tu perfil con el nombre y el enlace que quieras, y sabes cuántas personas los tocan.</p>
             </div>
         </div>
@@ -43,7 +43,7 @@
     @else
         <div class="dt-head">
             <div>
-                <h1 class="dt-h1">Botón con enlace</h1>
+                <h1 class="dt-h1">Botón enlace personalizado</h1>
                 <p class="dt-sub">Tus botones salen en tu perfil justo después de la descripción. Cada clic pasa por su enlace corto y queda contado.</p>
             </div>
             @if($perfil)

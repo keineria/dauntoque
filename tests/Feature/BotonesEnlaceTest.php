@@ -35,7 +35,7 @@ class BotonesEnlaceTest extends TestCase
 
     public function test_se_activa_gratis_desde_ver_apps_y_sale_en_apps_activas(): void
     {
-        $this->actingAs($this->dueno)->get('/dashboard/apps')->assertSee('Botón con enlace')->assertSee('/dashboard/botones/activar');
+        $this->actingAs($this->dueno)->get('/dashboard/apps')->assertSee('Botón enlace personalizado')->assertSee('/dashboard/botones/activar');
         $this->post('/dashboard/botones/activar')->assertRedirect('/dashboard/botones');
 
         $this->assertTrue(Botones::vigente($this->dueno->id));
@@ -64,6 +64,40 @@ class BotonesEnlaceTest extends TestCase
         Botones::activar($this->dueno->id);
         $this->actingAs($this->dueno)->post('/dashboard/botones', ['nombre' => 'Malo', 'url' => 'javascript:alert(1)'])->assertSessionHasErrors('url');
         $this->assertSame(0, BotonEnlace::count());
+    }
+
+    public function test_no_guarda_codigo_ni_enlaces_peligrosos(): void
+    {
+        Botones::activar($this->dueno->id);
+        $this->actingAs($this->dueno);
+        foreach (['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '{{ config("app.key") }}', 'a`b`', 'x\\y'] as $nombre) {
+            $this->post('/dashboard/botones', ['nombre' => $nombre, 'url' => 'https://ejemplo.com'])->assertSessionHasErrors('nombre');
+        }
+        foreach (['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,<b>x</b>', 'vbscript:x', 'file:///etc/passwd', 'ftp://ejemplo.com',
+            'https://ejemplo.com/"onmouseover="alert(1)', 'https://ejemplo.com/<script>', 'https://user:clave@ejemplo.com', 'https://localhost/x',
+            'https://127.0.0.1/admin', 'https://ejemplo.com/ a', url('/b/abc1234')] as $url) {
+            $this->post('/dashboard/botones', ['nombre' => 'Bien', 'url' => $url])->assertSessionHasErrors('url');
+        }
+        $this->assertSame(0, BotonEnlace::count());
+
+        $this->post('/dashboard/botones', ['nombre' => 'Café & pan 👋 (2x1)', 'url' => 'https://ejemplo.com/a?b=1&c=2'])->assertSessionHasNoErrors();
+        $this->assertSame('Café & pan 👋 (2x1)', BotonEnlace::firstOrFail()->nombre);
+    }
+
+    public function test_al_editar_tambien_se_bloquea_el_codigo(): void
+    {
+        $boton = $this->boton();
+        $this->actingAs($this->dueno)->post('/dashboard/botones/' . $boton->id, ['nombre' => 'Ok', 'url' => 'javascript:alert(1)'])
+            ->assertSessionHasErrors('url', null, 'boton' . $boton->id);
+        $this->assertSame('https://ejemplo.com/catalogo', $boton->fresh()->url);
+    }
+
+    public function test_no_redirige_a_un_enlace_inseguro_aunque_este_en_la_base(): void
+    {
+        $boton = $this->boton();
+        $boton->forceFill(['url' => 'javascript:alert(1)'])->save();
+        $this->withHeader('User-Agent', self::NAVEGADOR)->get('/b/' . $boton->codigo)->assertNotFound();
+        $this->assertSame(0, $boton->fresh()->clics);
     }
 
     public function test_el_perfil_muestra_los_botones_visibles_con_su_enlace_corto(): void

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** App "Botón con enlace": los botones del dueño y sus clics por día (uno por fila y día, no uno por clic). */
+    /** App "Botón enlace personalizado": los botones del dueño y sus clics por día (uno por fila y día, no uno por clic). */
     public function up(): void
     {
         Schema::create('botones_enlace', function (Blueprint $table) {

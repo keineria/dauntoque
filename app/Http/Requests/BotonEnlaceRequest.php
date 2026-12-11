@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Services\Botones\Botones;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Nombre y enlace de un botón de la app "Botón con enlace". Solo enlaces web (http/https). */
+/** Nombre y enlace de un botón de la app "Botón enlace personalizado". Solo texto plano y enlaces web http/https: nada de código. */
 class BotonEnlaceRequest extends FormRequest
 {
     public function authorize(): bool
@@ -26,14 +27,24 @@ class BotonEnlaceRequest extends FormRequest
         if ($url !== '' && !preg_match('#^[a-z][a-z0-9+.-]*://#i', $url)) {
             $url = 'https://' . $url;
         }
-        $this->merge(['nombre' => trim((string) $this->input('nombre')), 'url' => $url]);
+        // Espacios repetidos fuera; el texto se guarda tal cual (sin convertir nada en HTML)
+        $nombre = trim((string) preg_replace('/\s+/u', ' ', (string) $this->input('nombre')));
+        $this->merge(['nombre' => $nombre, 'url' => $url]);
     }
 
     public function rules(): array
     {
         return [
-            'nombre' => ['required', 'string', 'max:40'],
-            'url' => ['required', 'string', 'max:500', 'url:http,https'],
+            'nombre' => ['required', 'string', 'max:40', function (string $campo, mixed $valor, Closure $falla): void {
+                if (!Botones::nombreSeguro((string) $valor)) {
+                    $falla('El texto del botón solo puede tener letras, números, emojis y signos comunes. No se permiten < > { } ` ni \\.');
+                }
+            }],
+            'url' => ['required', 'string', 'max:500', 'url:http,https', function (string $campo, mixed $valor, Closure $falla): void {
+                if (!Botones::urlSegura((string) $valor)) {
+                    $falla('Solo se permiten enlaces web que empiecen por https:// o http://, con un dominio real (por ejemplo https://wa.me/573001234567). Sin código, espacios ni comillas.');
+                }
+            }],
         ];
     }
 
