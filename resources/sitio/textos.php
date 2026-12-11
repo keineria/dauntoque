@@ -12,7 +12,7 @@ return [
     'es' => [
         'lang' => 'es',
         'marca' => 'DaUnToque',
-        'nav' => ['inicio' => 'Inicio', 'pruebalo' => 'Pruébalo', 'panel' => 'Tu panel', 'tarjetas' => 'Tarjetas', 'precio' => 'Precio', 'preguntas' => 'Preguntas', 'comprar' => 'Quiero mi tarjeta', 'pais' => 'País e idioma', 'menu' => 'Menú', 'saltar' => 'Saltar al contenido', 'recursos' => 'Guías y usos', 'relacionados' => 'Te puede interesar', 'actualizado' => 'Actualizado'],
+        'nav' => ['inicio' => 'Inicio', 'pruebalo' => 'Pruébalo', 'panel' => 'Tu panel', 'tarjetas' => 'Tarjetas', 'precio' => 'Precio', 'preguntas' => 'Preguntas', 'comprar' => 'Quiero mi tarjeta', 'pais' => 'País e idioma', 'menu' => 'Menú', 'saltar' => 'Saltar al contenido', 'recursos' => 'Guías y usos', 'relacionados' => 'Te puede interesar', 'actualizado' => 'Actualizado', 'privacidad' => 'Política de privacidad', 'terminos' => 'Términos y condiciones'],
         'versiones' => ['es-co' => 'Colombia · Español', 'es-us' => 'EE. UU. · Español', 'en-us' => 'USA · English'],
         'wa' => 'Hola, quiero mi tarjeta DaUnToque',
         'waAcabado' => 'Hola, quiero mi tarjeta DaUnToque :acabado (:precio)',
@@ -198,7 +198,7 @@ return [
             'paso' => 'Paso :n',
             'viaje' => [
                 ['Haces tu pedido', 'Eliges Matte Black o Crystal y pagas :comprarCon.'],
-                ['Te llega a casa', ':envio. Te confirmamos el tiempo de entrega a tu ciudad por WhatsApp.'],
+                ['Te llega a casa', ':envio. Te llega en 3 a 7 días hábiles después del pago.'],
                 ['La tocas con tu celular', 'Se abre la activación. Creas tu cuenta y tu perfil en minutos.'],
                 ['Te guardan y te pagan', 'Acercas la tarjeta al celular de tu cliente y cierras ahí mismo.'],
                 ['Ves tus resultados', 'Tu panel te muestra quién te vio, te guardó y te pagó.'],
@@ -326,7 +326,7 @@ return [
             ['¿Cómo me pagan mis clientes?', 'Tu perfil muestra botones de :pagos. Tu cliente toca, copia tu dato o abre su app y te paga en el momento.'],
             ['¿Cómo pago mi tarjeta?', ':comoPago'],
             ['¿Matte Black o Crystal?', 'Solo cambia el acabado: Matte Black es negro mate y sobrio; Crystal es transparente y llamativo. Las dos traen el mismo chip y el mismo perfil.'],
-            ['¿Cuánto tarda en llegar?', 'Te confirmamos el tiempo de entrega a tu ciudad por WhatsApp cuando haces tu pedido.'],
+            ['¿Cuánto tarda en llegar?', 'De 3 a 7 días hábiles después del pago, con envío gratis. Te avisamos por WhatsApp cuando sale tu tarjeta.'],
             ['¿Puedo ver cuántas personas vieron mi perfil?', 'Sí. Tu panel muestra visitas, contactos guardados y clics en WhatsApp, llamadas y pagos.'],
         ],
         // Preguntas que salen en el inicio (posiciones dentro de 'faq')
@@ -339,7 +339,7 @@ return [
     'en' => [
         'lang' => 'en',
         'marca' => 'DaUnToque',
-        'nav' => ['inicio' => 'Home', 'pruebalo' => 'Try it', 'panel' => 'Your dashboard', 'tarjetas' => 'Cards', 'precio' => 'Pricing', 'preguntas' => 'FAQ', 'comprar' => 'Get my card', 'pais' => 'Country & language', 'menu' => 'Menu', 'saltar' => 'Skip to content', 'recursos' => 'Guides & uses', 'relacionados' => 'You may also like', 'actualizado' => 'Updated'],
+        'nav' => ['inicio' => 'Home', 'pruebalo' => 'Try it', 'panel' => 'Your dashboard', 'tarjetas' => 'Cards', 'precio' => 'Pricing', 'preguntas' => 'FAQ', 'comprar' => 'Get my card', 'pais' => 'Country & language', 'menu' => 'Menu', 'saltar' => 'Skip to content', 'recursos' => 'Guides & uses', 'relacionados' => 'You may also like', 'actualizado' => 'Updated', 'privacidad' => 'Privacy policy', 'terminos' => 'Terms and conditions'],
         'versiones' => ['es-co' => 'Colombia · Español', 'es-us' => 'EE. UU. · Español', 'en-us' => 'USA · English'],
         'wa' => 'Hi, I want my DaUnToque card',
         'waAcabado' => 'Hi, I want my DaUnToque :acabado card (:precio)',
@@ -518,7 +518,7 @@ return [
             'paso' => 'Step :n',
             'viaje' => [
                 ['Place your order', 'Pick Matte Black or Crystal and pay :comprarCon.'],
-                ['It arrives at your door', ':envio. We confirm the delivery time to your city on WhatsApp.'],
+                ['It arrives at your door', ':envio. It arrives in 3 to 7 business days after payment.'],
                 ['Tap it with your phone', 'Activation opens. You create your account and profile in minutes.'],
                 ['They save you and pay you', 'Hold the card to your client\'s phone and close the deal right there.'],
                 ['See your results', 'Your dashboard shows who viewed you, saved you and paid you.'],
@@ -643,7 +643,7 @@ return [
             ['How do my clients pay me?', 'Your profile shows :pagos buttons. Your client taps, copies your details or opens their app and pays you right away.'],
             ['How do I pay for my card?', ':comoPago'],
             ['Matte Black or Crystal?', 'Only the finish changes: Matte Black is understated matte black; Crystal is transparent and eye-catching. Both have the same chip and profile.'],
-            ['How long does shipping take?', 'We confirm the delivery time to your city on WhatsApp when you place your order.'],
+            ['How long does shipping take?', '3 to 7 business days after payment, with free shipping. We message you on WhatsApp when your card ships.'],
             ['Can I see how many people viewed my profile?', 'Yes. Your dashboard shows views, saved contacts and clicks on WhatsApp, calls and payments.'],
         ],
         'faqInicio' => [0, 2, 7, 3, 4, 6],

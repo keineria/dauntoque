@@ -49,7 +49,7 @@ return [
                 ]],
             ],
             'faq' => [
-                ['¿Cuánto cuesta el envío a Bogotá?', 'El envío a Bogotá es gratis. Te confirmamos el tiempo de entrega por WhatsApp cuando haces tu pedido.'],
+                ['¿Cuánto cuesta el envío a Bogotá?', 'El envío a Bogotá es gratis. Te llega en 3 a 7 días hábiles después del pago.'],
                 ['¿Cómo pago mi tarjeta desde Bogotá?', 'En línea con el enlace de pago seguro o por WhatsApp con nuestro equipo. Es un pago único de :precio, sin mensualidades.'],
                 ['¿Sirve para equipos de ventas de una empresa?', 'Sí. Cada persona tiene su tarjeta y su perfil, y cada una ve sus propias visitas y contactos. Escríbenos por WhatsApp si necesitas varias.'],
             ],
@@ -83,7 +83,7 @@ return [
                 ]],
             ],
             'faq' => [
-                ['¿Hacen envíos a Medellín y al Valle de Aburrá?', 'Sí, el envío es gratis a toda Colombia. Te confirmamos el tiempo de entrega por WhatsApp cuando haces tu pedido.'],
+                ['¿Hacen envíos a Medellín y al Valle de Aburrá?', 'Sí, el envío es gratis a toda Colombia. Te llega en 3 a 7 días hábiles después del pago.'],
                 ['¿Necesito pagar mensualidad?', 'No. Pagas una sola vez :precio. Solo renuevas al año el servidor de tu perfil.'],
                 ['¿Puedo tener un perfil para mi negocio y otro personal?', 'Sí. Tu tarjeta admite dos perfiles y eliges cuál se abre con el toque.'],
             ],
@@ -117,7 +117,7 @@ return [
                 ]],
             ],
             'faq' => [
-                ['¿El envío a Cali tiene costo?', 'No, el envío es gratis a toda Colombia. Te confirmamos el tiempo de entrega por WhatsApp cuando haces tu pedido.'],
+                ['¿El envío a Cali tiene costo?', 'No, el envío es gratis a toda Colombia. Te llega en 3 a 7 días hábiles después del pago.'],
                 ['¿Funciona con cualquier celular?', 'Con iPhone y con los Android que tienen NFC, que son la gran mayoría. Si un celular no tiene NFC, compartes tu enlace por WhatsApp.'],
                 ['¿Qué pasa si no me convence?', 'Tienes garantía de 30 días: si tu tarjeta no te convence, te devolvemos el dinero.'],
             ],

@@ -596,6 +596,8 @@
                 <a href="{{ $ir($codigo, 'tarjeta', 'matte-black') }}">Tarjeta NFC Matte Black</a>
                 <a href="{{ $ir($codigo, 'tarjeta', 'crystal') }}">Tarjeta NFC Crystal</a>
                 <a href="{{ $ir($codigo, 'preguntas') }}">Preguntas frecuentes</a>
+                <a href="{{ $ir($codigo, 'legal', 'terminos') }}">{{ $t['nav']['terminos'] }}</a>
+                <a href="{{ $ir($codigo, 'legal', 'privacidad') }}">{{ $t['nav']['privacidad'] }}</a>
             </nav>
             {{-- Guías, profesiones y ciudades (enlaces internos para que Google las encuentre) --}}
             @foreach (['guia' => 'Guías', 'profesion' => 'Por profesión', 'ciudad' => 'Por ciudad'] as $tipo => $rotulo)

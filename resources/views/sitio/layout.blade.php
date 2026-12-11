@@ -129,6 +129,8 @@
                 <a href="{{ $ir($codigo, 'tarjeta', 'matte-black') }}">{{ $t['acabados']['matte-black']['nombre'] }}</a>
                 <a href="{{ $ir($codigo, 'tarjeta', 'crystal') }}">{{ $t['acabados']['crystal']['nombre'] }}</a>
                 <a href="{{ $ir($codigo, 'preguntas') }}">{{ $t['nav']['preguntas'] }}</a>
+                <a href="{{ $ir($codigo, 'legal', 'terminos') }}">{{ $t['nav']['terminos'] }}</a>
+                <a href="{{ $ir($codigo, 'legal', 'privacidad') }}">{{ $t['nav']['privacidad'] }}</a>
             </nav>
             {{-- Guías, profesiones y ciudades de esta versión (enlaces internos para que Google las encuentre) --}}
             @if ($enlacesContenido = \App\Console\Commands\GenerarSitio::contenidosDe($codigo))

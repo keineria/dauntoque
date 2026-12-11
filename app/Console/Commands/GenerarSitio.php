@@ -30,9 +30,9 @@ class GenerarSitio extends Command
 
     /** Versiones del sitio: país de venta, idioma y rutas traducidas. */
     public const VERSIONES = [
-        'es-co' => ['mercado' => 'CO', 'idioma' => 'es', 'hreflang' => 'es-CO', 'tarjetas' => 'tarjetas', 'preguntas' => 'preguntas'],
-        'es-us' => ['mercado' => 'US', 'idioma' => 'es', 'hreflang' => 'es-US', 'tarjetas' => 'tarjetas', 'preguntas' => 'preguntas'],
-        'en-us' => ['mercado' => 'US', 'idioma' => 'en', 'hreflang' => 'en-US', 'tarjetas' => 'cards', 'preguntas' => 'faq'],
+        'es-co' => ['mercado' => 'CO', 'idioma' => 'es', 'hreflang' => 'es-CO', 'tarjetas' => 'tarjetas', 'preguntas' => 'preguntas', 'privacidad' => 'privacidad', 'terminos' => 'terminos'],
+        'es-us' => ['mercado' => 'US', 'idioma' => 'es', 'hreflang' => 'es-US', 'tarjetas' => 'tarjetas', 'preguntas' => 'preguntas', 'privacidad' => 'privacidad', 'terminos' => 'terminos'],
+        'en-us' => ['mercado' => 'US', 'idioma' => 'en', 'hreflang' => 'en-US', 'tarjetas' => 'cards', 'preguntas' => 'faq', 'privacidad' => 'privacy', 'terminos' => 'terms'],
     ];
 
     /**
@@ -62,6 +62,9 @@ class GenerarSitio extends Command
      */
     public static array $contenidos = [];
 
+    /** Páginas legales de cada versión (privacidad y términos), de resources/sitio/legales.php. */
+    public const LEGALES = ['privacidad', 'terminos'];
+
     public function handle(): int
     {
         $destino = $this->ruta($this->option('destino'));
@@ -74,6 +77,7 @@ class GenerarSitio extends Command
         $mercados = $this->mercados();
         $textos = require $fuente . '/textos.php';
         self::$contenidos = is_file($fuente . '/contenidos.php') ? require $fuente . '/contenidos.php' : [];
+        $legales = is_file($fuente . '/legales.php') ? require $fuente . '/legales.php' : [];
         $paginas = [];
         $redirigir = [];
 
@@ -133,6 +137,11 @@ class GenerarSitio extends Command
             $paginas[] = $this->pagina('preguntas', $comun);
             foreach (self::contenidosDe($codigo) as $clave => $c) {
                 $paginas[] = $this->pagina('contenido', $comun + ['acabado' => $clave, 'contenido' => $c[$version['idioma']]]);
+            }
+            foreach (self::LEGALES as $clave) {
+                if (isset($legales[$codigo][$clave])) {
+                    $paginas[] = $this->pagina('legal', $comun + ['acabado' => $clave, 'legal' => $legales[$codigo][$clave], 'datosLegales' => self::datosLegales($mercado, $codigo)]);
+                }
             }
         }
 
@@ -272,6 +281,31 @@ class GenerarSitio extends Command
         }
     }
 
+    /**
+     * Datos que se reemplazan en la política de privacidad y los términos (config/legal.php y precios del país).
+     *
+     * @return array<string, string>
+     */
+    public static function datosLegales(array $mercado, string $codigo): array
+    {
+        $documento = trim((string) config('legal.documento'));
+        $ingles = self::VERSIONES[$codigo]['idioma'] === 'en';
+        $renovacion = config('servicio.precio_renovacion.' . $mercado['code']);
+        $fecha = (string) config('legal.fecha');
+
+        return [
+            ':responsable' => (string) config('legal.responsable'),
+            ':documento' => $documento === '' ? '' : ($ingles ? ', ID ' : ', identificado con ') . $documento,
+            ':direccion' => (string) config('legal.direccion'),
+            ':correo' => (string) config('legal.correo'),
+            ':whatsapp' => '+' . $mercado['whatsapp'],
+            ':precio' => $mercado['precioTexto'] . ' ' . $mercado['moneda'],
+            ':renovacion' => $renovacion === null ? '' : self::dinero($renovacion, $mercado['moneda']) . ' ' . $mercado['moneda'],
+            ':gracia' => (string) config('servicio.gracia_dias'),
+            ':fecha' => $fecha,
+        ];
+    }
+
     /** COP 299900 -> "$299.900"; USD 119 -> "$119". */
     public static function dinero($monto, string $moneda): string
     {
@@ -294,6 +328,12 @@ class GenerarSitio extends Command
                 '@type' => 'OfferShippingDetails',
                 'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => 0, 'currency' => $mercado['moneda']],
                 'shippingDestination' => ['@type' => 'DefinedRegion', 'addressCountry' => $mercado['code']],
+                // Entrega de 3 a 7 días hábiles después del pago (1 a 2 de preparación + 2 a 5 de transporte)
+                'deliveryTime' => [
+                    '@type' => 'ShippingDeliveryTime',
+                    'handlingTime' => ['@type' => 'QuantitativeValue', 'minValue' => 1, 'maxValue' => 2, 'unitCode' => 'DAY'],
+                    'transitTime' => ['@type' => 'QuantitativeValue', 'minValue' => 2, 'maxValue' => 5, 'unitCode' => 'DAY'],
+                ],
             ],
             'hasMerchantReturnPolicy' => [
                 '@type' => 'MerchantReturnPolicy', 'applicableCountry' => $mercado['code'],
@@ -325,6 +365,7 @@ class GenerarSitio extends Command
             'tarjeta' => $v['tarjetas'] . '/' . ($acabado ?? self::ACABADOS[0]),
             'contenido' => self::$contenidos[$acabado]['versiones'][$codigo] ?? null,
             'preguntas' => $v['preguntas'],
+            'legal' => $v[$acabado] ?? null,
             'nueva' => 'nueva',
             'clasica' => 'clasica',
             default => '',
