@@ -16,6 +16,12 @@ Route::get('/', function () {
 // Mapa del sitio de los perfiles públicos (el del sitio de ventas es el archivo sitemap.xml que genera sitio:generar)
 Route::get('/sitemap-perfiles.xml', App\Http\Controllers\SitemapPerfilesController::class);
 
+// Atajos a la política de privacidad y los términos del sitio de ventas (para Bold, Meta, Google y los correos)
+Route::permanentRedirect('/privacidad', '/es-co/privacidad/');
+Route::permanentRedirect('/terminos', '/es-co/terminos/');
+Route::permanentRedirect('/privacy', '/en-us/privacy/');
+Route::permanentRedirect('/terms', '/en-us/terms/');
+
 // Ruta libre para leer la tarjeta física (con límite de intentos para evitar barridos de códigos)
 Route::get('/activar/{hash}', [App\Http\Controllers\NfcController::class, 'vincularTarjeta'])->middleware('throttle:20,1');
 
