@@ -69,7 +69,10 @@ class PublicProfileController extends Controller
             'preview' => false,
         ];
 
-        return view('public.profile', compact('perfil', 'datos'));
+        // Perfiles de prueba, vacíos o con el servicio vencido: se ven, pero Google no los guarda
+        $indexar = \App\Services\Seo\SeoPerfil::indexable(Profile::maestroDe($perfil->user_id) ?? $perfil);
+
+        return view('public.profile', compact('perfil', 'datos', 'indexar'));
     }
 
     public function descargarVCF($nickname)

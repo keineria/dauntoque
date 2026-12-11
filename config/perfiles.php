@@ -23,6 +23,12 @@ return [
         'es-co', 'es-us', 'en-us', 'media', 'sitio.css', 'sitio.js', 'nueva.css', 'nueva.js', 'compras-recientes.json', 'index.html', '.htaccess', '.well-known',
     ],
 
+    // Perfiles de prueba que nunca deben salir en Google (sin mayúsculas). Se suman los de PERFILES_NO_INDEXAR (separados por coma).
+    'no_indexar' => array_values(array_unique(array_filter(array_map(fn ($n) => strtolower(trim($n)), array_merge(
+        ['prueba', '545454', 'celeste', 'nina', 'salma'],
+        explode(',', (string) env('PERFILES_NO_INDEXAR', ''))
+    ))))),
+
     // Tipos de perfil que elige el editor (paso 2)
     'tipos' => ['corporativo', 'empresa', 'hobbies'],
 ];
