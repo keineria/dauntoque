@@ -64,7 +64,7 @@ class PublicProfileController extends Controller
             'calificame' => \App\Services\Calificame\Calificame::publico($perfil->user_id, $linkMaestro),
             // Música: canción destacada y lista de Spotify (reproductor oficial, el visitante toca play)
             'musica' => \App\Services\Musica\Musica::publico($perfil->user_id),
-            // Botón con enlace: botones propios que pasan por su dirección corta para contar el clic
+            // Botón enlace personalizado: botones propios que pasan por su dirección corta para contar el clic
             'botones' => \App\Services\Botones\Botones::publico($perfil->user_id),
             'preview' => false,
         ];

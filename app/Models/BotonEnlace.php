@@ -7,7 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Un botón de la app "Botón con enlace": nombre y enlace del dueño, con su dirección corta que cuenta clics. */
+/** Un botón de la app "Botón enlace personalizado": nombre y enlace del dueño, con su dirección corta que cuenta clics. */
 class BotonEnlace extends Model
 {
     protected $table = 'botones_enlace';

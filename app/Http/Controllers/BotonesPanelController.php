@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
-/** App "Botón con enlace" en el panel: crear, editar, ocultar y medir los botones del perfil. */
+/** App "Botón enlace personalizado" en el panel: crear, editar, ocultar y medir los botones del perfil. */
 class BotonesPanelController extends Controller
 {
     public function index(): View
@@ -37,7 +37,7 @@ class BotonesPanelController extends Controller
     {
         Botones::activar((int) Auth::id());
 
-        return redirect('/dashboard/botones')->with('status', 'Botón con enlace quedó activo. Crea tu primer botón.');
+        return redirect('/dashboard/botones')->with('status', 'Botón enlace personalizado quedó activo. Crea tu primer botón.');
     }
 
     public function crear(BotonEnlaceRequest $request): RedirectResponse

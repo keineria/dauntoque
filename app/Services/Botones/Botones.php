@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * App "Botón con enlace": el dueño pone botones con el nombre y el enlace que quiera. Cada botón tiene
+ * App "Botón enlace personalizado": el dueño pone botones con el nombre y el enlace que quiera. Cada botón tiene
  * una dirección corta (dauntoque.com/b/CODIGO) que cuenta el clic y redirige, así se mide igual si lo
  * tocan en el perfil o si el dueño comparte la dirección por fuera.
  */
@@ -79,6 +79,43 @@ class Botones
             ->values()->all();
 
         return $botones ?: null;
+    }
+
+    /**
+     * Texto del botón seguro: solo texto plano (letras, números, emojis y signos comunes), sin etiquetas,
+     * llaves, comillas invertidas, barras invertidas ni caracteres de control.
+     */
+    public static function nombreSeguro(string $nombre): bool
+    {
+        return $nombre !== ''
+            && mb_check_encoding($nombre, 'UTF-8')
+            && preg_match('/[<>{}`\\\\\p{Cc}\p{Cf}]/u', str_replace("\u{200D}", '', $nombre)) === 0;
+    }
+
+    /**
+     * Enlace seguro: solo direcciones web http/https completas, con dominio real, sin usuario/clave,
+     * sin espacios, comillas, etiquetas ni caracteres de control, y que no apunte a otro enlace corto (/b/).
+     * Se revisa al guardar y otra vez antes de redirigir.
+     */
+    public static function urlSegura(string $url): bool
+    {
+        if ($url === '' || strlen($url) > 500 || preg_match('/[\s<>"\'`{}|\\\\^\x00-\x1F\x7F]/', $url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+        $partes = parse_url($url);
+        $esquema = strtolower($partes['scheme'] ?? '');
+        $host = strtolower($partes['host'] ?? '');
+        if (!in_array($esquema, ['http', 'https'], true) || isset($partes['user']) || isset($partes['pass'])) {
+            return false;
+        }
+        // Dominio real con punto y terminación de letras (ejemplo.com, wa.me): nada de IP, localhost ni nombres internos
+        if (!preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/', $host)) {
+            return false;
+        }
+        $propio = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $esPropio = $host === $propio || $host === 'dauntoque.com' || str_ends_with($host, '.dauntoque.com');
+
+        return !($esPropio && preg_match('#^/b/#i', (string) ($partes['path'] ?? '')));
     }
 
     /** ¿La visita la hace un robot o una vista previa de enlaces (WhatsApp, Facebook...)? Esas no cuentan. */

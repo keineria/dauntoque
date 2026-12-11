@@ -1,4 +1,4 @@
-{{-- App "Botón con enlace": botones del dueño. Pasan por su dirección corta (/b/CODIGO) que cuenta el clic --}}
+{{-- App "Botón enlace personalizado": botones del dueño. Pasan por su dirección corta (/b/CODIGO) que cuenta el clic --}}
 <template x-if="p.botones && p.botones.length">
     <nav class="pp-bt" aria-label="Enlaces">
         <template x-for="(b, i) in p.botones" :key="i">

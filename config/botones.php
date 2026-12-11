@@ -1,6 +1,6 @@
 <?php
 
-// App adicional "Botón con enlace": botones con el nombre y el enlace que quiera el dueño, cada uno con
+// App adicional "Botón enlace personalizado": botones con el nombre y el enlace que quiera el dueño, cada uno con
 // su dirección corta propia (dauntoque.com/b/CODIGO) que cuenta los clics antes de redirigir.
 return [
     // Gratis (decisión por defecto, 2026-12-10). Si se le pone precio: bajar a 365 y poner precio_renovacion
