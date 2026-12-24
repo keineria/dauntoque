@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GenerarBioRequest;
 use App\Models\Market;
 use App\Models\Profile;
 use App\Services\GeminiBio;
+use App\Services\PaquetesPerfiles;
 use App\Support\Galeria;
 use App\Support\ImageStore;
 use App\Support\MediosPago;
 use App\Support\Nicknames;
 use App\Support\RedesSociales;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -91,10 +94,10 @@ class ProfileController extends Controller
         try {
             if (!$perfil) {
                 // Validar límite si es nuevo
-                $limite = config('perfiles.limite');
+                $limite = PaquetesPerfiles::limite($usuario->id);
                 $totalPerfiles = Profile::where('user_id', $usuario->id)->count();
                 if ($totalPerfiles >= $limite) {
-                    return response()->json(['status' => 'error', 'message' => "Tu cuenta incluye $limite perfiles y ya los tienes. Puedes editar o borrar uno."], 422);
+                    return response()->json(['status' => 'error', 'message' => PaquetesPerfiles::mensajeLimite($usuario->id)], 422);
                 }
                 $perfil = new Profile();
                 $perfil->user_id = $usuario->id;
@@ -178,9 +181,9 @@ class ProfileController extends Controller
         $perfilOriginal = Profile::where('id', $id)->where('user_id', $usuario->id)->firstOrFail();
 
         try {
-            $limite = config('perfiles.limite');
+            $limite = PaquetesPerfiles::limite($usuario->id);
             if (Profile::where('user_id', $usuario->id)->count() >= $limite) {
-                return response()->json(['status' => 'error', 'message' => "Tu cuenta incluye $limite perfiles y ya los tienes. Puedes editar o borrar uno."], 422);
+                return response()->json(['status' => 'error', 'message' => PaquetesPerfiles::mensajeLimite($usuario->id)], 422);
             }
 
             $nuevoPerfil = $perfilOriginal->replicate();
@@ -211,6 +214,9 @@ class ProfileController extends Controller
         try {
             if ($nuevoActivo->activo_en && Profile::activoDe($usuario->id)?->id === $nuevoActivo->id) {
                 return response()->json(['status' => 'success', 'message' => 'Este perfil ya es el activo.']);
+            }
+            if (!PaquetesPerfiles::dentroDelLimite($nuevoActivo)) {
+                return response()->json(['status' => 'error', 'message' => 'Tu paquete de perfiles venció. Este perfil sigue guardado: renueva el paquete para mostrarlo.'], 422);
             }
 
             // Si el usuario tiene chip físico, lo mudamos de tarjeta a tarjeta
@@ -280,17 +286,14 @@ class ProfileController extends Controller
         }
     }
 
-    public function generarBioIA(Request $request, GeminiBio $gemini)
+    public function generarBioIA(GenerarBioRequest $request, GeminiBio $gemini): JsonResponse
     {
-        $profesion = mb_substr((string) ($request->profesion ?? 'profesional'), 0, 120);
-        $bioActual = mb_substr((string) ($request->bio_actual ?? ''), 0, 600);
+        $bio = $gemini->generar(...$request->ideas());
 
-        $bioRespaldo = "Soy un $profesion altamente capacitado con un sólido enfoque en resultados. " .
-                       ($bioActual ? "Me especializo en: $bioActual. " : "") .
-                       "Mi principal objetivo es aportar valor inmediato a mis clientes a través de soluciones innovadoras.";
-
-        // Si Gemini no responde, se devuelve el texto de respaldo (mismo comportamiento que antes)
-        $bio = $gemini->generar($profesion, $bioActual) ?? $bioRespaldo;
+        // Sin respuesta de la IA se avisa; no se pasa un texto genérico como si lo hubiera escrito ella
+        if ($bio === null) {
+            return response()->json(['status' => 'error', 'message' => 'La IA no respondió en este momento. Inténtalo de nuevo o escribe tu descripción.'], 503);
+        }
 
         return response()->json(['status' => 'success', 'bio' => $bio]);
     }

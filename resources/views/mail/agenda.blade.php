@@ -55,7 +55,7 @@
                     <b style="font-size:17px">{{ $c->servicio_nombre }}</b>@if(!$paraDuenio) · {{ $negocio }}@endif<br>
                     <span style="{{ $c->estado === 'cancelada' ? 'text-decoration:line-through;color:#8a918c' : '' }}">{{ \Illuminate\Support\Str::ucfirst($c->fechaLocal($zona)) }} · {{ $c->horaLocal($zona) }} – {{ $c->horaLocal($zona, $c->termina_en) }}</span><br>
                     @if($paraDuenio)
-                        {{ $c->cliente_nombre }} · {{ $c->cliente_correo }}@if($c->cliente_whatsapp) · {{ $c->cliente_whatsapp }}@endif
+                        {{ $c->cliente_nombre }}@if($c->cliente_correo) · {{ $c->cliente_correo }}@endif @if($c->cliente_whatsapp) · {{ $c->cliente_whatsapp }}@endif
                         @if($c->nota)<br><i>“{{ $c->nota }}”</i>@endif
                     @elseif($perfil?->direccion)
                         {{ $perfil->direccion }}

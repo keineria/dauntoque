@@ -32,7 +32,7 @@ class Cita extends Model
     {
         static::creating(function (Cita $cita) {
             $cita->token ??= Str::random(48);
-            $cita->cliente_correo = Str::lower(trim($cita->cliente_correo));
+            $cita->cliente_correo = Str::lower(trim((string) $cita->cliente_correo)) ?: null;
         });
     }
 

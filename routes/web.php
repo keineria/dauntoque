@@ -110,6 +110,8 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(App\Http\Controllers\AgendaPanelController::class)->prefix('dashboard/agenda')->group(function () {
         Route::get('/', 'index');
         Route::post('/activar', 'activar');
+        Route::post('/empezar', 'empezar');
+        Route::get('/horas', 'horas')->middleware('throttle:60,1');
         Route::post('/boton', 'boton');
         Route::post('/citas', 'crear');
         Route::post('/citas/{id}/aprobar', 'aprobar');
@@ -155,6 +157,7 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/', 'guardar');
             Route::put('/tarjetas/{tarjeta}', 'tarjeta')->whereNumber('tarjeta');
         });
+        Route::post('/clientes/{usuario}/perfiles', [App\Http\Controllers\PaquetesPerfilesController::class, 'activar'])->whereNumber('usuario');
         Route::post('/clientes/{usuario}/reenviar-codigo', [App\Http\Controllers\AdminController::class, 'reenviarCodigo'])->whereNumber('usuario')->middleware('throttle:10,1');
         Route::controller(App\Http\Controllers\AdminSinUsoController::class)->prefix('sin-uso')->group(function () {
             Route::get('/', 'index');
@@ -201,8 +204,10 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/chips/{chip}/reenviar', [App\Http\Controllers\AdminChipsController::class, 'reenviar'])->middleware('throttle:10,1');
         Route::delete('/chips/{chip}', [App\Http\Controllers\AdminChipsController::class, 'eliminar']);
     });
+    // Paquetes de 3 y 5 perfiles (el pago lo confirma el webhook de Bold)
+    Route::post('/dashboard/perfiles/paquetes', [App\Http\Controllers\PaquetesPerfilesController::class, 'comprar'])->middleware('throttle:10,1');
     Route::post('/renovar/{tarjeta}', [App\Http\Controllers\RenovacionController::class, 'crear']);
-    Route::post('/api/ia/generar-bio', [App\Http\Controllers\ProfileController::class, 'generarBioIA']);
+    Route::post('/api/ia/generar-bio', [App\Http\Controllers\ProfileController::class, 'generarBioIA'])->middleware('throttle:20,1');
 
 });
 

@@ -6,6 +6,7 @@ use App\Models\Market;
 use App\Models\Profile;
 use App\Models\Tarjeta;
 use App\Support\Galeria;
+use App\Services\PaquetesPerfiles;
 use App\Support\ImageStore;
 use App\Support\MediosPago;
 use App\Support\Precios;
@@ -132,7 +133,11 @@ class DashboardController extends Controller
     {
         return view('dashboard.perfiles', $this->cargarDatos() + [
             'fichas' => $this->fichasPerfiles(Auth::id()),
-            'limite' => config('perfiles.limite'),
+            'limite' => PaquetesPerfiles::limite(Auth::id()),
+            'paqueteActual' => PaquetesPerfiles::vigente(Auth::id()),
+            'paquetes' => PaquetesPerfiles::opciones(Auth::id(), $pais = Profile::activoDe(Auth::id())?->pais),
+            'pagosEnLinea' => \App\Services\Bold::configurado(),
+            'whatsapp' => $this->whatsappVentas($pais),
         ]);
     }
     public function analiticas()

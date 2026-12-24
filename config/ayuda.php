@@ -20,7 +20,7 @@ return [
                 ],
                 [
                     'p' => '¿Cuántos perfiles puedo tener?',
-                    'r' => '<p>Puedes tener hasta <b>2 perfiles</b> en tu cuenta, por ejemplo uno de trabajo y otro personal. Tu tarjeta y tu enlace muestran el que tengas como <b>perfil activo</b>, y lo cambias cuando quieras en <b>Mis perfiles</b>.</p>',
+                    'r' => '<p>Tu tarjeta incluye <b>2 perfiles</b>, por ejemplo uno de trabajo y otro personal. Si necesitas más, en <b>Mis perfiles</b> puedes pasar a <b>3</b> o a <b>5 perfiles</b>. Tu tarjeta y tu enlace muestran el que tengas como <b>perfil activo</b>, y lo cambias cuando quieras en <b>Mis perfiles</b>.</p>',
                     'imagen' => 'perfil-activo',
                 ],
                 [

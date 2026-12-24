@@ -9,12 +9,13 @@ use App\Models\Pedido;
 use App\Models\User;
 use App\Services\AvisosPago;
 use App\Services\Bold;
+use App\Services\PaquetesPerfiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Avisos de pago de Bold: compras de tarjetas (pedidos) y renovaciones (pagos).
+ * Avisos de pago de Bold: compras de tarjetas (pedidos), renovaciones y perfiles adicionales (pagos).
  * Debe responder 200 en menos de 2 s; Bold reintenta y puede repetir avisos, así que
  * lo ya procesado no se vuelve a procesar.
  */
@@ -49,12 +50,12 @@ class WebhookBoldController extends Controller
             'resultado' => $pedido ? 'pedido ' . $pedido->id : ($pago ? 'pago ' . $pago->id : 'sin coincidencia'),
         ]);
 
-        AvisoPago::anotar('bold', $tipo, $pedido ? 'pedido ' . $pedido->codigo : ($pago ? 'renovación' : 'sin coincidencia'), $candidatos[0] ?? null);
+        AvisoPago::anotar('bold', $tipo, $pedido ? 'pedido ' . $pedido->codigo : ($pago ? ($pago->concepto === 'renovacion' ? 'renovación' : $pago->concepto) : 'sin coincidencia'), $candidatos[0] ?? null);
 
         if ($pedido) {
             $this->pedido($pedido, $tipo, $pagoId);
         } elseif ($pago) {
-            $this->renovacion($pago, $tipo, $pagoId);
+            $this->pago($pago, $tipo, $pagoId);
         }
 
         return response()->json(['ok' => true]);
@@ -87,9 +88,10 @@ class WebhookBoldController extends Controller
         }
     }
 
-    private function renovacion(Pago $pago, ?string $tipo, ?string $pagoId): void
+    /** Renovación de una tarjeta o paquete de perfiles adicionales. */
+    private function pago(Pago $pago, ?string $tipo, ?string $pagoId): void
     {
-        $recienRenovado = DB::transaction(function () use ($pago, $tipo, $pagoId) {
+        $recienPagado = DB::transaction(function () use ($pago, $tipo, $pagoId) {
             $pago = Pago::whereKey($pago->id)->lockForUpdate()->first();
             if ($pago->estado === 'pagado') {
                 return false;
@@ -101,6 +103,11 @@ class WebhookBoldController extends Controller
 
                     return true;
                 }
+                if ($total = PaquetesPerfiles::totalDe($pago)) {
+                    PaquetesPerfiles::activar($pago->user_id, $total);
+
+                    return true;
+                }
             } elseif ($tipo === 'SALE_REJECTED') {
                 $pago->update(['estado' => 'rechazado']);
             }
@@ -108,8 +115,8 @@ class WebhookBoldController extends Controller
             return false;
         });
 
-        if ($recienRenovado) {
-            AvisosPago::renovacion($pago->fresh());
+        if ($recienPagado) {
+            PaquetesPerfiles::totalDe($pago) ? AvisosPago::perfiles($pago->fresh()) : AvisosPago::renovacion($pago->fresh());
         }
     }
 }

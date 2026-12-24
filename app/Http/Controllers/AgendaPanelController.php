@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CrearCitaRequest;
+use App\Http\Requests\EmpezarAgendaRequest;
 use App\Models\AgendaAjuste;
 use App\Models\AgendaBloqueo;
 use App\Models\AgendaHorario;
@@ -11,6 +13,7 @@ use App\Models\Market;
 use App\Models\Profile;
 use App\Services\Agenda\Agenda;
 use App\Services\Agenda\Citas;
+use App\Services\Agenda\Disponibilidad;
 use App\Services\GoogleCalendar;
 use App\Support\MediosPago;
 use Illuminate\Http\Request;
@@ -46,14 +49,19 @@ class AgendaPanelController extends Controller
 
         $ajustes = AgendaAjuste::de($userId);
         $zona = $ajustes->zona_horaria;
-        $vista = $request->query('vista') === 'semana' ? 'semana' : 'dia';
+        // Sin elegir nada se ven las próximas citas; un enlace con fecha (correo, Google) abre ese día
+        $vista = in_array($request->query('vista'), ['proximas', 'dia', 'semana'], true) ? $request->query('vista') : ($request->has('fecha') ? 'dia' : 'proximas');
         $fecha = rescue(fn () => Carbon::createFromFormat('Y-m-d', (string) $request->query('fecha'), $zona)->startOfDay(), now($zona)->startOfDay(), false);
-        $desde = $vista === 'semana' ? $fecha->copy()->startOfWeek(Carbon::MONDAY) : $fecha->copy();
-        $hasta = $vista === 'semana' ? $desde->copy()->addDays(7) : $desde->copy()->addDay();
+        $desde = match ($vista) {
+            'semana' => $fecha->copy()->startOfWeek(Carbon::MONDAY),
+            'proximas' => now($zona)->startOfDay(),
+            default => $fecha->copy(),
+        };
+        $hasta = $desde->copy()->addDays(['dia' => 1, 'semana' => 7, 'proximas' => 90][$vista]);
 
         $citas = Cita::where('user_id', $userId)->where('estado', '!=', 'cancelada')
             ->where('inicia_en', '>=', $desde->copy()->utc())->where('inicia_en', '<', $hasta->copy()->utc())
-            ->orderBy('inicia_en')->get();
+            ->orderBy('inicia_en')->limit(200)->get();
 
         $porResolver = Cita::where('user_id', $userId)->where('termina_en', '>', now())
             ->where(fn ($q) => $q->where('estado', 'pendiente')->orWhere(fn ($q) => $q->where('estado', 'cambio')->where('propuesta_por', 'cliente')))
@@ -75,6 +83,7 @@ class AgendaPanelController extends Controller
             'enlace' => $maestro ? Profile::urlPublica($maestro) . '/agenda' : null,
             'precio' => Agenda::precioRenovacion($perfil?->pais),
             'whatsappVentas' => Market::where('code', MediosPago::pais($perfil?->pais))->value('whatsapp'),
+            'moneda' => MediosPago::pais($perfil?->pais) === 'US' ? 'USD' : 'COP',
             'proximas' => Cita::where('user_id', $userId)->where('estado', 'confirmada')->where('inicia_en', '>', now())->count(),
             'lista' => Agenda::modoPublico($userId) === 'activa',
             'perfiles' => Profile::where('user_id', $userId)->orderBy('id')->get()->map(fn (Profile $p) => [
@@ -88,7 +97,24 @@ class AgendaPanelController extends Controller
     {
         Agenda::activar(Auth::id());
 
-        return redirect('/dashboard/agenda/ajustes')->with('status', 'Tu agenda está activa y gratis por un año. Ahora crea tus servicios y tu horario.');
+        return redirect('/dashboard/agenda')->with('status', 'Tu agenda está activa y gratis por un año. Falta un paso: tu servicio y tu horario.');
+    }
+
+    /** Arranque rápido: servicio y horario en una sola pantalla. */
+    public function empezar(EmpezarAgendaRequest $request)
+    {
+        abort_unless(Agenda::app(Auth::id()) !== null, 404);
+        Agenda::empezar(Auth::id(), $request->validated());
+
+        return redirect('/dashboard/agenda')->with('status', 'Listo: tu agenda ya recibe reservas. Comparte tu enlace.');
+    }
+
+    /** Horas libres por día de un servicio, para agendar a mano sin adivinar. */
+    public function horas(Request $request)
+    {
+        $servicio = AgendaServicio::where('user_id', Auth::id())->where('activo', true)->findOrFail($request->integer('servicio'));
+
+        return response()->json((new Disponibilidad(AgendaAjuste::de(Auth::id())))->porDias($servicio))->header('Cache-Control', 'no-store');
     }
 
     /** Publica u oculta el botón "Agendar cita" en un perfil y decide si va justo después de la descripción. */
@@ -123,15 +149,23 @@ class AgendaPanelController extends Controller
         return back()->with('status', 'Cita cancelada. Le avisamos al cliente por correo.');
     }
 
-    /** El dueño propone otra hora: el cliente la acepta o se mantiene la original. */
+    /** El dueño propone otra hora (el cliente la acepta o se mantiene la original) o, si ya la acordaron, la mueve de una vez. */
     public function mover(Request $request, int $id)
     {
         $datos = $request->validate(['fecha' => 'required|date_format:Y-m-d', 'hora' => 'required|date_format:H:i']);
+        $cita = $this->cita($id);
+        $nueva = Carbon::createFromFormat('Y-m-d H:i', $datos['fecha'] . ' ' . $datos['hora'], $this->zona());
+        // Sin correo el cliente no puede responder la propuesta, así que se mueve directo
+        $directo = $request->boolean('directo') || ! $cita->cliente_correo;
         try {
-            Citas::proponerCambio($this->cita($id), Carbon::createFromFormat('Y-m-d H:i', $datos['fecha'] . ' ' . $datos['hora'], $this->zona()), 'duenio');
+            $directo ? Citas::mover($cita, $nueva) : Citas::proponerCambio($cita, $nueva, 'duenio');
         } catch (ValidationException) {
             // Va como aviso y no como error del formulario, para no abrir la ventana de "Nueva cita"
             return back()->with('error', 'Esa hora se cruza con otra cita o con un cierre. Elige otra.');
+        }
+
+        if ($directo) {
+            return redirect('/dashboard/agenda?fecha=' . $datos['fecha'])->with('status', 'Cita movida.' . ($cita->cliente_correo ? ' Le avisamos al cliente por correo.' : ' Avísale al cliente por WhatsApp.'));
         }
 
         return back()->with('status', 'Le enviamos la nueva hora al cliente. Mientras responde, la cita sigue a la hora original.');
@@ -147,24 +181,16 @@ class AgendaPanelController extends Controller
     }
 
     /** Cita agendada a mano (alguien que llamó o escribió). */
-    public function crear(Request $request)
+    public function crear(CrearCitaRequest $request)
     {
-        $datos = $request->validate([
-            'servicio_id' => 'required|integer',
-            'fecha' => 'required|date_format:Y-m-d',
-            'hora' => 'required|date_format:H:i',
-            'nombre' => 'required|string|max:80',
-            'correo' => 'required|email|max:120',
-            'whatsapp' => 'nullable|string|max:30',
-            'nota' => 'nullable|string|max:500',
-        ]);
+        $datos = $request->validated();
         $servicio = AgendaServicio::where('user_id', Auth::id())->findOrFail($datos['servicio_id']);
         $inicio = Carbon::createFromFormat('Y-m-d H:i', $datos['fecha'] . ' ' . $datos['hora'], $this->zona());
         $perfil = Profile::activoDe(Auth::id());
 
         Citas::reservar($servicio, $inicio, $datos, MediosPago::pais($perfil?->pais) === 'US' ? 'en' : 'es', 'duenio');
 
-        return redirect('/dashboard/agenda?fecha=' . $datos['fecha'])->with('status', 'Cita agendada. El cliente recibió su confirmación por correo.');
+        return redirect('/dashboard/agenda?fecha=' . $datos['fecha'])->with('status', 'Cita agendada. ' . (filled($datos['correo'] ?? null) ? 'El cliente recibió su confirmación por correo.' : 'Avísale con el botón de WhatsApp.'));
     }
 
     // ---------------- Ajustes ----------------

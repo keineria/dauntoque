@@ -8,7 +8,7 @@
 
     <div class="dt-head">
         <div>
-            <h1 class="dt-h1">Ajustes de la agenda</h1>
+            <h1 class="dt-h1">Servicios y horario</h1>
             <p class="dt-sub">
                 @if($app->vigente())
                     Activa hasta el {{ $app->vence_en->copy()->setTimezone($zona)->format('d/m/Y') }}.
@@ -27,7 +27,7 @@
     {{-- Servicios --}}
     <section class="dt-panel" id="servicios" x-data="{ editar: null, nuevo: {{ $servicios->isEmpty() ? 'true' : 'false' }} }">
         <div class="dt-panel-h">
-            <h2>1 · Servicios</h2>
+            <h2>Servicios</h2>
             <button class="dt-btn pri" type="button" @click="nuevo = true; editar = null">+ Agregar servicio</button>
         </div>
         @forelse($servicios as $s)
@@ -53,7 +53,7 @@
 
     {{-- Horario semanal --}}
     <section class="dt-panel" id="horario">
-        <div class="dt-panel-h"><h2>2 · Horario semanal</h2><span class="dt-sub" style="margin:0;font-size:12px">Hasta dos franjas por día, por ejemplo mañana y tarde</span></div>
+        <div class="dt-panel-h"><h2>Horario semanal</h2><span class="dt-sub" style="margin:0;font-size:12px">Hasta dos franjas por día, por ejemplo mañana y tarde</span></div>
         <form method="POST" action="/dashboard/agenda/horario" x-data>
             @csrf
             @if(!array_filter($horario))
@@ -66,16 +66,17 @@
                         <input type="checkbox" name="abierto[{{ $n }}]" value="1" x-model="abierto"> {{ $nombre }}
                     </label>
                     <span class="dt-sub" style="margin:0" x-show="!abierto">Cerrado</span>
-                    <div x-show="abierto" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                        <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][0][desde]" value="{{ $f[0]['desde'] ?? '08:00' }}">
-                        <span class="dt-sub" style="margin:0">a</span>
-                        <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][0][hasta]" value="{{ $f[0]['hasta'] ?? '12:00' }}">
+                    <div x-show="abierto" class="ag-franjas">
+                        <span class="ag-franja">
+                            <input class="dt-input" type="time" name="dias[{{ $n }}][0][desde]" value="{{ $f[0]['desde'] ?? '08:00' }}">
+                            <span class="dt-sub" style="margin:0">a</span>
+                            <input class="dt-input" type="time" name="dias[{{ $n }}][0][hasta]" value="{{ $f[0]['hasta'] ?? '12:00' }}">
+                        </span>
                         <template x-if="dos">
-                            <span style="display:flex;gap:8px;align-items:center">
-                                <span class="dt-sub" style="margin:0">y</span>
-                                <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][1][desde]" value="{{ $f[1]['desde'] ?? '14:00' }}">
+                            <span class="ag-franja">
+                                <input class="dt-input" type="time" name="dias[{{ $n }}][1][desde]" value="{{ $f[1]['desde'] ?? '14:00' }}">
                                 <span class="dt-sub" style="margin:0">a</span>
-                                <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][1][hasta]" value="{{ $f[1]['hasta'] ?? '18:00' }}">
+                                <input class="dt-input" type="time" name="dias[{{ $n }}][1][hasta]" value="{{ $f[1]['hasta'] ?? '18:00' }}">
                                 <button type="button" class="dt-ico" @click="dos = false" aria-label="Quitar franja">✕</button>
                             </span>
                         </template>
@@ -89,17 +90,29 @@
 
     {{-- Cierres --}}
     <section class="dt-panel" id="bloqueos">
-        <div class="dt-panel-h"><h2>3 · Cerrar días u horas</h2><span class="dt-sub" style="margin:0;font-size:12px">Vacaciones, festivos o una tarde libre</span></div>
-        <form method="POST" action="/dashboard/agenda/bloqueos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end">
+        <div class="dt-panel-h"><h2>Cerrar días</h2><span class="dt-sub" style="margin:0;font-size:12px">Vacaciones, festivos o una tarde libre</span></div>
+        @php $hoy = now($zona)->format('Y-m-d'); $manana = now($zona)->addDay()->format('Y-m-d'); @endphp
+        <form method="POST" action="/dashboard/agenda/bloqueos" class="ag-cierre" x-data="{ desde: '', hasta: '', horas: false }">
             @csrf
-            <div><span class="dt-label">Desde el día</span><input class="dt-input" type="date" name="desde_fecha" required min="{{ now($zona)->format('Y-m-d') }}"></div>
-            <div><span class="dt-label">Hora (opcional)</span><input class="dt-input" type="time" name="desde_hora"></div>
-            <div><span class="dt-label">Hasta el día</span><input class="dt-input" type="date" name="hasta_fecha" required min="{{ now($zona)->format('Y-m-d') }}"></div>
-            <div><span class="dt-label">Hora (opcional)</span><input class="dt-input" type="time" name="hasta_hora"></div>
-            <div><span class="dt-label">Motivo (solo tú lo ves)</span><input class="dt-input" name="motivo" maxlength="120" placeholder="Vacaciones"></div>
-            <button class="dt-btn pri" type="submit" style="height:44px">Cerrar</button>
+            <div class="todo" style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" class="dt-btn" @click="desde = hasta = @js($hoy)">Hoy</button>
+                <button type="button" class="dt-btn" @click="desde = hasta = @js($manana)">Mañana</button>
+            </div>
+            <label><span class="dt-label">Desde el día</span><input class="dt-input" type="date" name="desde_fecha" required min="{{ $hoy }}" x-model="desde" @change="if (!hasta || hasta < desde) hasta = desde"></label>
+            <label><span class="dt-label">Hasta el día</span><input class="dt-input" type="date" name="hasta_fecha" required min="{{ $hoy }}" x-model="hasta"></label>
+            <label class="todo" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" x-model="horas"> Cerrar solo unas horas</label>
+            <template x-if="horas"><label><span class="dt-label">Desde las</span><input class="dt-input" type="time" name="desde_hora" required></label></template>
+            <template x-if="horas"><label><span class="dt-label">Hasta las</span><input class="dt-input" type="time" name="hasta_hora" required></label></template>
+            <label class="todo"><span class="dt-label">Motivo (opcional, solo tú lo ves)</span><input class="dt-input" name="motivo" maxlength="120" placeholder="Vacaciones"></label>
+            <div class="todo"><button class="dt-btn pri" type="submit">Cerrar esos días</button></div>
         </form>
-        <p class="dt-sub" style="font-size:12px">Sin horas se cierran los días completos.</p>
+        <style>
+            .ag-franjas { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+            .ag-franja { display:grid; grid-template-columns:minmax(0, 132px) auto minmax(0, 132px) 40px; gap:8px; align-items:center; }
+            .ag-franja .dt-input { padding:0 10px; }
+            @media (max-width: 640px) { .ag-dia > label { width:100% !important; } .ag-franjas { width:100%; } .ag-franja { width:100%; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr) 40px; } .ag-franja ::-webkit-calendar-picker-indicator { display:none; } }
+            .ag-cierre { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:end; max-width:560px; margin-bottom:14px; } .ag-cierre .todo { grid-column:1 / -1; }
+        </style>
         @foreach($bloqueos as $b)
             <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)">
                 <span>{{ $local($b->desde)->locale('es')->translatedFormat('D j M, g:i a') }} → {{ $local($b->hasta)->locale('es')->translatedFormat('D j M, g:i a') }}@if($b->motivo) · <span class="dt-sub">{{ $b->motivo }}</span>@endif</span>
@@ -108,9 +121,9 @@
         @endforeach
     </section>
 
-    {{-- Reglas --}}
-    <section class="dt-panel" id="reglas">
-        <div class="dt-panel-h"><h2>4 · Reglas</h2></div>
+    {{-- Reglas: ya vienen con valores que funcionan, por eso van plegadas (se abren solas si el enlace trae #reglas) --}}
+    <details class="dt-panel ag-mas" id="reglas" x-data x-init="if (location.hash === '#reglas') $el.open = true">
+        <summary>Reglas de reserva y mensajes</summary>
         <form method="POST" action="/dashboard/agenda/reglas" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
             @csrf
             <div><span class="dt-label">Zona horaria</span>
@@ -138,11 +151,11 @@
             </div>
             <div><button class="dt-btn pri" type="submit">Guardar reglas</button></div>
         </form>
-    </section>
+    </details>
 
     {{-- Google Calendar --}}
-    <section class="dt-panel" id="google">
-        <div class="dt-panel-h"><h2>5 · Google Calendar</h2></div>
+    <details class="dt-panel ag-mas" id="google" x-data x-init="if (location.hash === '#google') $el.open = true">
+        <summary>Google Calendar{{ $ajustes->conGoogle() ? ' · conectado' : '' }}</summary>
         @if(!$google)
             <p class="dt-sub">La conexión con Google Calendar aún no está habilitada en el portal. Pronto podrás activarla aquí.</p>
         @elseif($ajustes->conGoogle())
@@ -152,5 +165,5 @@
             <p class="dt-sub" style="margin:0 0 12px">Tus citas confirmadas se guardan en tu Google Calendar y lo que ya tienes ocupado ahí no se puede reservar.</p>
             <a class="dt-btn pri" href="/dashboard/agenda/google/conectar">Conectar Google Calendar</a>
         @endif
-    </section>
+    </details>
 @endsection

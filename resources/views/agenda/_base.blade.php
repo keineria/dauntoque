@@ -1,4 +1,10 @@
 {{-- Página pública de la agenda (reserva, cita, Mis citas) y de Califícame: ligera, primero celular, con el color del perfil. --}}
+@php
+    // Texto legible (blanco o casi negro) sobre el color del perfil: un dorado o un blanco con letra blanca no se lee
+    [$r, $g, $b] = array_map(fn ($i) => hexdec(substr($negocio['color'] ?? '#3b82f6', $i, 2)) / 255, [1, 3, 5]);
+    $lin = fn (float $c) => $c <= .03928 ? $c / 12.92 : (($c + .055) / 1.055) ** 2.4;
+    $sobre = .2126 * $lin($r) + .7152 * $lin($g) + .0722 * $lin($b) > .36 ? '#0b0b0c' : '#ffffff';
+@endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
@@ -9,13 +15,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
     <style>
-        :root { --acc:{{ $negocio['color'] ?? '#3b82f6' }}; --bg:#0b0d12; --card:#14171f; --line:rgba(255,255,255,.09); --text:#f4f5f7; --muted:#9aa1ad; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; color-scheme:dark; }
+        :root { --acc:{{ $negocio['color'] ?? '#3b82f6' }}; --sobre:{{ $sobre }}; --acc-t:color-mix(in srgb, var(--acc) 60%, #fff); --bg:#0b0d12; --card:#14171f; --line:rgba(255,255,255,.09); --text:#f4f5f7; --muted:#9aa1ad; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; color-scheme:dark; }
         * { box-sizing:border-box; }
         body { margin:0; min-height:100vh; background:var(--bg) radial-gradient(90% 40% at 50% 0%, color-mix(in srgb, var(--acc) 22%, transparent), transparent 70%); color:var(--text); font:15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
         [x-cloak] { display:none !important; }
         .ag { max-width:520px; margin:0 auto; padding:24px 16px 56px; }
         .ag-neg { display:flex; align-items:center; gap:12px; margin-bottom:20px; text-decoration:none; color:inherit; }
-        .ag-av { width:52px; height:52px; border-radius:50%; background:var(--acc); display:grid; place-items:center; font-weight:800; font-size:20px; overflow:hidden; flex:none; color:#fff; }
+        .ag-av { width:52px; height:52px; border-radius:50%; background:var(--acc); display:grid; place-items:center; font-weight:800; font-size:20px; overflow:hidden; flex:none; color:var(--sobre); }
         .ag-av img { width:100%; height:100%; object-fit:cover; }
         .ag-neg b { display:block; font-size:17px; }
         .ag-neg small { color:var(--muted); }
@@ -29,16 +35,19 @@
         .ag-dia { flex:none; width:64px; padding:10px 4px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:inherit; font:inherit; text-align:center; cursor:pointer; }
         .ag-dia small { display:block; font-size:11px; color:var(--muted); text-transform:uppercase; }
         .ag-dia b { display:block; font-size:20px; }
-        .ag-dia.on { background:var(--acc); border-color:var(--acc); color:#fff; }
-        .ag-dia.on small { color:rgba(255,255,255,.85); }
+        .ag-dia.on { background:var(--acc); border-color:var(--acc); color:var(--sobre); }
+        .ag-dia.on small { color:inherit; }
         .ag-horas { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:8px; }
         .ag-hora { height:44px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:inherit; font:600 14px Inter, sans-serif; cursor:pointer; }
-        .ag-hora.on, .ag-hora:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 22%, var(--card)); }
+        .ag-hora.on { background:var(--acc); border-color:var(--acc); color:var(--sobre); }
+        .ag-momento { margin:14px 0 8px; font-size:13px; font-weight:600; color:var(--muted); }
+        button:focus-visible, a:focus-visible { outline:2px solid var(--acc-t); outline-offset:2px; }
+        .ag-hora:not(.on):hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 22%, var(--card)); }
         label { display:block; font-size:13px; font-weight:600; margin:14px 0 6px; }
         .ag-in { width:100%; height:48px; border-radius:12px; border:1px solid var(--line); background:#0d1016; color:var(--text); padding:0 14px; font:inherit; outline:none; }
         textarea.ag-in { height:auto; padding:12px 14px; resize:vertical; }
         .ag-in:focus { border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 30%, transparent); }
-        .ag-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:52px; border-radius:14px; border:0; background:var(--acc); color:#fff; font:700 15px Inter, sans-serif; cursor:pointer; text-decoration:none; margin-top:16px; }
+        .ag-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:52px; border-radius:14px; border:0; background:var(--acc); color:var(--sobre); font:700 15px Inter, sans-serif; cursor:pointer; text-decoration:none; margin-top:16px; }
         .ag-btn.sec { background:transparent; border:1px solid var(--line); color:var(--text); }
         .ag-btn.wa { background:#25d366; color:#06210f; }
         .ag-btn.bad { background:transparent; border:1px solid rgba(239,68,68,.5); color:#f87171; }
@@ -53,7 +62,7 @@
         .ag-chip.pendiente, .ag-chip.cambio { background:rgba(245,158,11,.16); color:#fbbf24; }
         .ag-chip.cancelada { background:rgba(239,68,68,.16); color:#f87171; }
         .ag-resumen { display:flex; justify-content:space-between; gap:10px; align-items:center; }
-        .ag-link { color:var(--acc); text-decoration:none; font-weight:600; font-size:14px; background:none; border:0; cursor:pointer; padding:0; font-family:inherit; }
+        .ag-link { color:var(--acc-t); text-decoration:none; font-weight:600; font-size:14px; background:none; border:0; cursor:pointer; padding:0; font-family:inherit; }
         .ag-pie { text-align:center; margin-top:28px; font-size:12.5px; color:var(--muted); }
         .ag-pie a { color:var(--muted); }
         .ag-oculto { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }

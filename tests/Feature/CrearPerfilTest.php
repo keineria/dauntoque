@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Galeria;
 use App\Support\Nicknames;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -96,5 +97,23 @@ class CrearPerfilTest extends TestCase
         $gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
         $seis = array_slice($siete, 0, 6);
         $this->assertCount(Galeria::MAX_FOTOS, Galeria::guardar([...$seis, ['url' => $gif, 'titulo' => '']], $seis));
+    }
+
+    public function test_la_ia_escribe_con_las_ideas_y_avisa_si_no_responde(): void
+    {
+        config(['services.gemini.key' => 'llave']);
+        $this->actingAs(User::factory()->create());
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['candidates' => [['content' => ['parts' => [['text' => 'Llevo el salón hasta tu casa.']]]]]])
+            ->push([], 500)]);
+
+        $this->postJson('/api/ia/generar-bio', ['profesion' => 'Manicurista', 'ideas' => 'uñas a domicilio en Cali', 'tipo' => 'empresa'])
+            ->assertOk()->assertJson(['bio' => 'Llevo el salón hasta tu casa.']);
+        Http::assertSent(fn ($r) => str_contains($r['contents'][0]['parts'][0]['text'], 'uñas a domicilio en Cali')
+            && str_contains($r['contents'][0]['parts'][0]['text'], 'primera persona del plural'));
+
+        // Si la IA falla no se inventa un texto genérico
+        $this->postJson('/api/ia/generar-bio', ['ideas' => 'uñas'])->assertStatus(503)->assertJson(['status' => 'error'])->assertJsonMissing(['bio']);
+        $this->postJson('/api/ia/generar-bio', [])->assertStatus(422);
     }
 }

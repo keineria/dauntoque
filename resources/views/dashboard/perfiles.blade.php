@@ -20,8 +20,31 @@
             <button class="dt-btn pri" @click="nuevo()" x-show="fichas.length < {{ $limite }}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Nuevo perfil
             </button>
+            @if($paquetes)
+                <button class="dt-btn pri" @click="masPerfiles()" x-show="fichas.length >= {{ $limite }}" x-cloak>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Más perfiles
+                </button>
+            @endif
         </div>
     </div>
+
+    {{-- Regreso del pago: el aviso de Bold puede tardar unos segundos en llegar --}}
+    @if(request()->boolean('paquete'))
+        <section class="dt-panel" role="status" style="margin-bottom:18px;border-color:var(--primary-line)">
+            @if($paqueteActual)
+                <b>Listo: ya puedes tener {{ $paqueteActual['total'] }} perfiles.</b>
+                <p class="dt-sub">Toca «Nuevo perfil» para crear el siguiente.</p>
+            @else
+                <b>Estamos confirmando tu pago.</b>
+                <p class="dt-sub">Suele tardar menos de un minuto. <a href="/dashboard/perfiles?paquete=1" style="color:var(--link)">Actualizar</a></p>
+            @endif
+        </section>
+    @elseif($paqueteActual && $paqueteActual['vence'] && $paqueteActual['vence']->lt(now()->addDays(30)))
+        <section class="dt-panel" style="margin-bottom:18px;border-color:rgba(245,158,11,.45);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
+            <span>Tu paquete de {{ $paqueteActual['total'] }} perfiles vence el {{ $paqueteActual['vence']->format('d/m/Y') }}.</span>
+            <button class="dt-btn pri" type="button" @click="masPerfiles()">Renovar</button>
+        </section>
+    @endif
 
     {{-- Fichas de perfiles --}}
     <section class="dt-panel" aria-labelledby="h-perfiles">
@@ -79,9 +102,20 @@
                 <div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px">
                     <span style="width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;font-size:18px;color:var(--text)">+</span>
                     Nuevo perfil
-                    <small style="font-size:11.5px">Plan gratuito: {{ $limite }} perfiles</small>
+                    <small style="font-size:11.5px">Tu cuenta incluye {{ $limite }} perfiles</small>
                 </div>
             </button>
+            @if($paquetes && $limite < max(array_column($paquetes, 'total')))
+                <button class="dt-new" x-show="fichas.length >= {{ $limite }}" x-cloak @click="masPerfiles()">
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px">
+                        <span style="width:34px;height:34px;border-radius:50%;background:var(--primary-soft);border:1px solid var(--primary-line);display:grid;place-items:center;font-size:18px;color:var(--link)">+</span>
+                        <b style="color:var(--text)">Agrega más perfiles</b>
+                        @foreach($paquetes as $o)
+                            @if($o['total'] > $limite)<small style="font-size:11.5px">{{ $o['total'] }} perfiles por {{ $o['precio'] }}</small>@endif
+                        @endforeach
+                    </div>
+                </button>
+            @endif
         </div>
     </section>
 
@@ -170,6 +204,8 @@
         <p class="dt-sub" style="margin-top:14px;font-size:12.5px">Los cambios se guardan solos y se aplican a la página pública de este perfil.</p>
     </section>
     </template>
+
+    @include('dashboard.partials.paquetes-perfiles')
 
     {{-- Confirmación de borrado --}}
     <div x-show="aEliminar" x-cloak style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;display:grid;place-items:center;padding:16px">
@@ -283,7 +319,9 @@
                 } catch (e) { this.avisar('Sin conexión con el servidor.', true); }
                 finally { this.activando = false; }
             },
+            masPerfiles() { this.$refs.paquetes.showModal(); },
             async duplicar(p) {
+                if (this.fichas.length >= {{ $limite }} && {{ $paquetes ? 'true' : 'false' }}) return this.masPerfiles();
                 try {
                     const r = await this.llamar(`/perfil/${p.id}/duplicar`, 'POST');
                     if (r.status !== 'success') return this.avisar(r.message, true);

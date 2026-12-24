@@ -113,7 +113,7 @@
         .dt-sub { color:var(--muted); margin:4px 0 0; font-size:13.5px; }
         .dt-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:24px; }
         .dt-panel { border:1px solid var(--border); border-radius:24px; background:var(--card); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); padding:22px; }
-        .dt-panel + .dt-panel { margin-top:18px; }
+        .dt-panel + .dt-panel, .dt-panel + style + .dt-panel { margin-top:18px; }
         /* Cada panel es una capa propia (por el desenfoque): el que tiene un menú abierto o el foco pasa encima de los
            de abajo, para que los desplegables no queden tapados por la caja siguiente */
         .dt-panel:focus-within, .dt-panel:has(.dt-pop:not([style*="display: none"])) { position:relative; z-index:40; }
@@ -160,7 +160,7 @@
         .dt-chip.up { background:rgba(34,197,94,.12); color:var(--ok-t); }
         .dt-chip.warn { background:color-mix(in srgb, var(--warn-t) 15%, transparent); color:var(--warn-t); }
         .dt-chip.down { background:rgba(239,68,68,.12); color:var(--bad-t); }
-        .dt-ico { width:34px; height:34px; border-radius:10px; border:1px solid var(--border); background:var(--sunken); display:grid; place-items:center; color:var(--muted); cursor:pointer; }
+        .dt-ico { flex:none; padding:0; width:34px; height:34px; border-radius:10px; border:1px solid var(--border); background:var(--sunken); display:grid; place-items:center; color:var(--muted); cursor:pointer; }
         .dt-ico:hover { color:var(--strong); border-color:var(--field-line); }
         .dt-ico svg { width:15px; height:15px; }
         .dt-toast { width:max-content; max-width:calc(100vw - 32px); position:fixed; left:50%; top:22px; transform:translateX(-50%); background:var(--toast-bg); backdrop-filter:blur(14px); color:var(--text); border:1px solid rgba(34,197,94,.45); border-radius:16px; padding:12px 18px; font-size:13px; font-weight:700; z-index:9000; box-shadow:0 0 30px rgba(34,197,94,.18); }

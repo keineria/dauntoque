@@ -35,6 +35,14 @@
         .ed-bar { height:5px; border-radius:9px; background:var(--surface); overflow:hidden; margin:14px 0 22px; }
         .ed-bar span { display:block; height:100%; background:var(--primary); transition:width .4s; }
         .ed-bar.sin { height:0; margin:0 0 18px; }
+        .ed-ia { margin-top:20px; padding:16px; border-radius:18px; border:1px solid rgba(139,92,246,.45); background:linear-gradient(160deg, rgba(124,58,237,.13), rgba(37,99,235,.07)); }
+        .ed-ia-ico { flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,#7c3aed,#2563eb); }
+        .ed-ia-ejemplo { display:grid; gap:8px; margin:14px 0 18px; }
+        .ed-ia-ejemplo p { margin:0; padding:10px 12px; border-radius:4px 14px 14px 14px; background:var(--field); border:1px solid var(--border); font-size:13px; line-height:1.45; max-width:92%; color:var(--muted); }
+        .ed-ia-ejemplo p.res { justify-self:end; border-radius:14px 4px 14px 14px; border-color:rgba(139,92,246,.4); color:var(--text); }
+        .ed-ia-ejemplo small { display:block; margin-bottom:3px; font-size:11px; font-weight:700; color:var(--muted); }
+        .ed-ia-btn { width:100%; height:46px; margin-top:10px; justify-content:center; border-color:transparent; background:linear-gradient(90deg,#7c3aed,#2563eb); color:#fff; }
+        .ed-ia-pensando { opacity:.5; }
         .ed-toast { display:flex; gap:12px; align-items:center; }
         .ed-foot { flex:none; border-top:1px solid var(--border); padding:12px 24px calc(12px + env(safe-area-inset-bottom, 0px)); align-items:center; display:flex; justify-content:space-between; gap:10px; background:var(--bg); }
         .ed-foot .dt-btn { height:42px; }
@@ -212,16 +220,24 @@
                                 <label class="dt-label" for="ed-prof" x-text="tipoPerfil === 'empresa' ? 'Qué hace tu empresa (opcional)' : 'Título o profesión (opcional)'">Título o profesión</label>
                                 <input id="ed-prof" type="text" x-model="profesion" maxlength="120" placeholder="ej. Consultor de negocios" class="dt-input">
                             </div>
-                            <div class="ed-campo"><label class="dt-label" for="ed-bio">Descripción (opcional)</label>
-                            <textarea id="ed-bio" x-model="bio" rows="4" maxlength="1500" class="dt-input" placeholder="Escribe a qué te dedicas y qué ganan tus clientes contigo. La IA puede mejorarlo."></textarea>
-                            <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:10px">
-                                <button type="button" x-show="bioAnterior !== null" x-cloak @click="bio = bioAnterior; bioAnterior = null" class="dt-btn">Volver a mi texto</button>
-                                <button type="button" @click="mejorarConIA" :disabled="generandoIA" class="dt-btn" style="border-color:rgba(139,92,246,.5);background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 0 18px rgba(124,58,237,.35)">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
-                                    <span x-show="!generandoIA">Mejorar con IA</span><span x-show="generandoIA">Redactando…</span>
-                                </button>
-                            </div>
-                            </div>
+                            {{-- Descripción: el único lugar del portal donde escribe la IA. Primero un ejemplo, luego las ideas y abajo el resultado --}}
+                            <section class="ed-ia" aria-labelledby="ed-ia-titulo">
+                                <div style="display:flex;gap:10px;align-items:center">
+                                    <span class="ed-ia-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span>
+                                    <div><h2 id="ed-ia-titulo" style="margin:0;font-size:16px;font-weight:800">La IA escribe tu descripción</h2><p class="dt-sub" style="margin:2px 0 0;font-size:12.5px">Tú das las ideas sueltas, ella hace la magia.</p></div>
+                                </div>
+                                <div class="ed-ia-ejemplo">
+                                    <p><small>Ejemplo: alguien escribe</small><span x-text="ejemploIA.ideas"></span></p>
+                                    <p class="res"><small>Y la IA responde</small><span x-text="ejemploIA.texto"></span></p>
+                                </div>
+                                <label class="dt-label" for="ed-ideas">Ahora tú: ¿qué haces, dónde y para quién?</label>
+                                <textarea id="ed-ideas" x-model="ideasIA" rows="2" maxlength="500" class="dt-input" :placeholder="'ej. ' + ejemploIA.ideas" :aria-invalid="!!errores.ideas" @input="delete errores.ideas"></textarea>
+                                <p class="ed-error" x-show="errores.ideas" x-text="errores.ideas" role="alert"></p>
+                                <button type="button" @click="escribirConIA" :disabled="generandoIA" class="dt-btn ed-ia-btn" x-text="generandoIA ? 'La IA está escribiendo…' : (bioAnterior === null ? 'Escribir con IA' : 'Escribir otra versión')">Escribir con IA</button>
+                                <label class="dt-label" for="ed-bio" style="margin-top:18px">Así queda en tu perfil (puedes cambiarla)</label>
+                                <textarea id="ed-bio" x-model="bio" rows="6" maxlength="1500" class="dt-input" :class="generandoIA && 'ed-ia-pensando'" placeholder="Tu descripción aparecerá aquí. También puedes escribirla tú."></textarea>
+                                <button type="button" x-show="bioAnterior" x-cloak @click="bio = bioAnterior; bioAnterior = null" class="dt-btn" style="margin-top:8px">Volver a mi texto anterior</button>
+                            </section>
                         </div>
 
                         {{-- PASO 3: contacto, redes y agenda --}}
@@ -263,7 +279,7 @@
                                     </label>
                                 @elseif($agendaEstado === 'pendiente')
                                     <p class="dt-sub">Tu agenda está activa, pero falta crear un servicio y tu horario para que el botón aparezca.</p>
-                                    <a class="dt-btn" href="/dashboard/agenda/ajustes" target="_blank" style="margin-top:10px">Completar la agenda</a>
+                                    <a class="dt-btn" href="/dashboard/agenda" target="_blank" style="margin-top:10px">Completar la agenda</a>
                                 @elseif($agendaEstado === 'basica')
                                     <p class="dt-sub">Tu agenda venció. Renuévala para volver a mostrar el botón.</p>
                                     <a class="dt-btn" href="/dashboard/agenda" target="_blank" style="margin-top:10px">Ver mi agenda</a>
@@ -498,7 +514,7 @@
                 },
 
                 fotoPreview: null, galeriaPreviews: [], toastError: '',
-                validandoNick: false, guardando: false, generandoIA: false, 
+                validandoNick: false, guardando: false, generandoIA: false, ideasIA: '',
                 cropperModalAbierto: false, imgParaRecortar: '',
                 lightboxAbierto: false, imgActivaLightbox: '',
                 
@@ -723,30 +739,37 @@
                     if (!this.nickValidado && this.paso > 1 && !this.segundo && this.nickError) this.paso = 1;
                 },
 
-                async mejorarConIA() {
-                    if (!this.profesion && !this.bio) { 
-                        this.toastError = "Escribe tu profesión o unas palabras sobre lo que haces para que la IA sepa qué redactar."; 
-                        return; 
+                // Un ejemplo distinto según el uso que le dará a la tarjeta
+                get ejemploIA() {
+                    return {
+                        corporativo: { ideas: 'uñas a domicilio en Cali, diseños a mano', texto: 'Llevo el salón hasta tu casa en Cali. Diseño tus uñas a mano, con calma y a tu gusto, para que luzcas impecable sin salir ni hacer filas.' },
+                        empresa: { ideas: 'panadería familiar, pan fresco, pedidos por WhatsApp', texto: 'Somos la panadería de tu familia: pan fresco todos los días y pedidos por WhatsApp listos para recoger, sin esperas.' },
+                        hobbies: { ideas: 'ruedo en moto los domingos, busco grupo', texto: 'Los domingos son de moto y carretera. Si te gustan las rutas tranquilas y el café al final, escríbeme y salimos.' },
+                    }[this.tipoPerfil] || { ideas: '', texto: '' };
+                },
+                async escribirConIA() {
+                    const ideas = this.ideasIA.trim() || this.bio.trim();
+                    if (!ideas && !this.profesion.trim()) {
+                        this.errores = { ...this.errores, ideas: 'Escribe unas palabras sobre lo que haces y la IA arma el texto.' };
+                        document.getElementById('ed-ideas').focus();
+                        return;
                     }
                     this.generandoIA = true;
                     try {
-                        let response = await fetch('/api/ia/generar-bio', { 
-                            method: 'POST', 
-                            headers: { 
-                                'Content-Type': 'application/json', 
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content 
-                            }, 
-                            body: JSON.stringify({ profesion: this.profesion, bio_actual: this.bio }) 
+                        const r = await fetch('/api/ia/generar-bio', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                            body: JSON.stringify({ profesion: this.profesion, ideas, tipo: this.tipoPerfil }),
                         });
-                        let data = await response.json();
-                        if (data.status === 'success') { 
+                        const data = await r.json();
+                        if (data.status === 'success') {
                             this.bioAnterior = this.bio;
                             this.bio = data.bio;
-                        } else { 
-                            this.toastError = data.message || "La IA no pudo responder, intenta de nuevo."; 
+                        } else {
+                            this.toastError = r.status === 429 ? 'Espera un minuto y vuelve a pedirle el texto a la IA.' : (data.message || 'La IA no pudo responder. Inténtalo de nuevo.');
                         }
-                    } catch (e) { 
-                        this.toastError = "Error conectando con el motor de IA."; 
+                    } catch (e) {
+                        this.toastError = 'Sin conexión con el servidor. Inténtalo de nuevo.';
                     }
                     this.generandoIA = false;
                 },

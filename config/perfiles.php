@@ -9,8 +9,18 @@ return [
     // Quién puede reenviar la IP real del visitante (X-Forwarded-For): portal.php llega desde este mismo servidor
     'proxies' => array_values(array_filter(array_map('trim', explode(',', env('PROXIES_CONFIABLES', '127.0.0.1,::1'))))),
 
-    // Máximo de perfiles por cuenta (plan gratuito)
+    // Perfiles incluidos con la tarjeta
     'limite' => 2,
+
+    // Paquetes de perfiles adicionales: total de perfiles => precio por país (decidido por Keiner, 2026-12-24, en dólares;
+    // los pesos salen de una TRM cercana a $3.185). Los usa App\Services\PaquetesPerfiles
+    'paquetes' => [
+        3 => ['CO' => 15900, 'US' => 4.99],
+        5 => ['CO' => 24900, 'US' => 7.99],
+    ],
+
+    // Días que dura cada paquete; null = un solo pago, sin vencimiento
+    'paquete_dias' => 365,
 
     // Nicknames que chocan con rutas o archivos del portal (nuevo = sitio de ventas de prueba, ver sitio:generar)
     'reservados' => [

@@ -9,6 +9,7 @@ use App\Models\AppAdicional;
 use App\Models\Market;
 use App\Models\Profile;
 use App\Support\MediosPago;
+use Illuminate\Support\Facades\DB;
 
 /** Estado de la app Agenda de un usuario: activación, año gratis y si ya recibe reservas en línea. */
 class Agenda
@@ -28,6 +29,27 @@ class Agenda
         AgendaAjuste::de($userId);
 
         return $app;
+    }
+
+    /** Arranque rápido: crea el primer servicio y el mismo horario para los días elegidos (con pausa de 12 a 2 si cierra al mediodía). */
+    public static function empezar(int $userId, array $datos): void
+    {
+        $franjas = ! empty($datos['almuerzo']) && $datos['desde'] < '12:00' && $datos['hasta'] > '14:00'
+            ? [[$datos['desde'], '12:00'], ['14:00', $datos['hasta']]]
+            : [[$datos['desde'], $datos['hasta']]];
+
+        DB::transaction(function () use ($userId, $datos, $franjas) {
+            AgendaServicio::create([
+                'user_id' => $userId, 'nombre' => $datos['nombre'], 'duracion_min' => $datos['duracion_min'], 'precio' => $datos['precio'] ?? null,
+                'orden' => AgendaServicio::where('user_id', $userId)->max('orden') + 1,
+            ]);
+            AgendaHorario::where('user_id', $userId)->delete();
+            foreach ($datos['dias'] as $dia) {
+                foreach ($franjas as [$desde, $hasta]) {
+                    AgendaHorario::create(['user_id' => $userId, 'dia_semana' => (int) $dia, 'desde' => $desde, 'hasta' => $hasta]);
+                }
+            }
+        });
     }
 
     /**

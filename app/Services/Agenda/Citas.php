@@ -46,7 +46,7 @@ class Citas
                 'servicio_nombre' => $servicio->nombre,
                 'colchon_min' => $servicio->colchon_min,
                 'cliente_nombre' => $datos['nombre'],
-                'cliente_correo' => $datos['correo'],
+                'cliente_correo' => $datos['correo'] ?? null,
                 'cliente_whatsapp' => $datos['whatsapp'] ?? null,
                 'nota' => $datos['nota'] ?? null,
                 'inicia_en' => $inicio,
@@ -114,6 +114,27 @@ class Citas
         });
 
         $por === 'duenio' ? self::alCliente($cita, 'cambio_propuesto') : self::alDuenio($cita, 'cambio_pedido');
+    }
+
+    /** El dueño ya acordó la nueva hora con el cliente: la cita se mueve de una vez, sin esperar respuesta. */
+    public static function mover(Cita $cita, CarbonInterface $nueva): void
+    {
+        abort_unless($cita->estado === 'confirmada', 422);
+
+        DB::transaction(function () use ($cita, $nueva) {
+            $ajustes = AgendaAjuste::where('user_id', $cita->user_id)->lockForUpdate()->firstOrFail();
+            $nueva = Carbon::instance($nueva)->utc();
+            $fin = $nueva->copy()->addMinutes($cita->duracionMin());
+            if ($nueva->isPast() || ! (new Disponibilidad($ajustes, $cita->id))->sinCruce($nueva, $fin->copy()->addMinutes($cita->colchon_min))) {
+                throw ValidationException::withMessages(['hora' => __('agenda.hora_ocupada')]);
+            }
+
+            $cita->registrar('movida', 'duenio', ['de' => $cita->inicia_en->toIso8601String(), 'a' => $nueva->toIso8601String()]);
+            $cita->update(['inicia_en' => $nueva, 'termina_en' => $fin, 'recordado_24h_en' => null, 'recordado_2h_en' => null]);
+        });
+
+        GoogleCalendar::guardarEvento($cita);
+        self::alCliente($cita, 'cambio_aceptado');
     }
 
     /** La otra parte acepta o rechaza la nueva hora. Si rechaza, la cita sigue confirmada a la hora original. */
