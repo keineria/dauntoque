@@ -9,6 +9,14 @@
         .cf-gal-foto img { display:block; width:100%; height:100%; object-fit:cover; }
         .cf-gal-foto .dt-ico { position:absolute; top:6px; right:6px; width:26px; height:26px; }
         .cf-gal-item input { width:100%; height:34px; padding:0 10px; border:1px solid var(--border); border-radius:7px; background:var(--card); color:var(--text); font:inherit; font-size:12.5px; }
+        .cf-perfiles { display:flex; gap:8px; overflow-x:auto; max-width:100%; scrollbar-width:none; }
+        .cf-perfiles a { display:inline-flex; align-items:center; gap:8px; flex:none; min-height:42px; padding:0 14px; border:1px solid var(--border); border-radius:12px; background:var(--soft); color:var(--muted); font-size:13px; font-weight:700; text-decoration:none; }
+        .cf-perfiles a.on { border-color:var(--primary); background:var(--primary-soft); color:var(--text); }
+        .cf-perfiles i { width:9px; height:9px; border-radius:3px; }
+        .cf-perfiles small { padding:1px 7px; border-radius:99px; background:rgba(34,197,94,.14); color:var(--ok-t); font-size:10.5px; }
+        /* Barra de guardar: aparece al cambiar algo y siempre queda a la vista, sin tener que subir la página */
+        .cf-guardar { position:sticky; bottom:16px; z-index:45; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:18px; padding:12px 12px 12px 18px; border:1px solid var(--primary-line); border-radius:18px; background:var(--card-solid); box-shadow:var(--shadow-lg); font-size:13.5px; font-weight:600; }
+        @media (max-width: 860px) { .cf-guardar { bottom:calc(86px + env(safe-area-inset-bottom, 0px)); } }
         .cf-gal-item input:focus { outline:none; border-color:var(--primary); }
     </style>
     <script>
@@ -16,15 +24,20 @@
     </script>
 
     <div x-data="gestorConfiguracion()">
-        <div class="dt-head" style="position:sticky;top:-28px;z-index:20;background:var(--bg);padding:12px 0;margin-top:-12px;border-bottom:1px solid var(--border)">
+        <div class="dt-head">
             <div>
                 <h1 class="dt-h1">Datos del perfil</h1>
-                <p class="dt-sub">Actualiza la información de tu tarjeta digital.</p>
+                <p class="dt-sub">Edita {{ count($fichas) > 1 ? 'los datos de «' . ($perfil->nombre_perfil ?: 'Mi Tarjeta') . '»' : 'la información de tu tarjeta digital' }}. Para cambiar colores y diseño, <a href="/editor?id={{ $perfil->id }}&step=6" style="color:var(--link)">abre el editor</a>.</p>
             </div>
-            <button @click="guardarPerfil" class="dt-btn pri" :disabled="guardando">
-                <span x-show="!guardando">Guardar cambios</span>
-                <span x-show="guardando">Guardando…</span>
-            </button>
+            @if(count($fichas) > 1)
+                <nav class="cf-perfiles" aria-label="Perfil que estás editando">
+                    @foreach($fichas as $f)
+                        <a href="/dashboard/configuracion?perfil={{ $f['id'] }}" class="{{ $f['id'] === $perfil->id ? 'on' : '' }}" @if($f['id'] === $perfil->id) aria-current="true" @endif>
+                            <i style="background:{{ $f['color'] }}" aria-hidden="true"></i>{{ $f['nombrePerfil'] }}@if($f['publico']) <small>{{ $f['tieneChip'] ? 'En tu tarjeta' : 'Público' }}</small>@endif
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start">
@@ -50,7 +63,7 @@
                 </section>
 
                 <section class="dt-panel" style="margin:0">
-                    <div class="dt-panel-h"><h2>Galería</h2><span class="dt-chip" x-text="`${galeria.length} / 6`"></span></div>
+                    <div class="dt-panel-h"><h2>Galería</h2><span class="dt-chip" x-text="`${galeria.length} / {{ \App\Support\Galeria::MAX_FOTOS }}`"></span></div>
                     <p class="dt-sub" style="font-size:12px;margin:0 0 10px" x-show="galeria.length > 0">Escribe debajo de cada foto el nombre del producto o servicio; se verá en tu tarjeta.</p>
                     <div class="cf-gal" x-show="galeria.length > 0">
                         <template x-for="(img, index) in galeria" :key="index">
@@ -63,7 +76,7 @@
                             </div>
                         </template>
                     </div>
-                    <label x-show="galeria.length < 6" class="dt-new" style="aspect-ratio:auto;height:64px;display:grid;place-items:center;position:relative">
+                    <label x-show="galeria.length < {{ \App\Support\Galeria::MAX_FOTOS }}" class="dt-new" style="aspect-ratio:auto;height:64px;display:grid;place-items:center;position:relative">
                         <input type="file" multiple accept="image/*" @change="cargarGaleria" style="position:absolute;inset:0;opacity:0;cursor:pointer">
                         <span style="font-size:13px;font-weight:600">+ Añadir fotos</span>
                     </label>
@@ -74,8 +87,8 @@
                 <section class="dt-panel" style="margin:0">
                     <div class="dt-panel-h"><h2>Contacto</h2></div>
                     <div style="display:flex;flex-direction:column;gap:12px">
-                        <div class="dt-inline"><span>Teléfono</span><input type="text" x-model="datos.telefono" aria-label="Teléfono"></div>
-                        <div class="dt-inline"><span>Dirección</span><input type="text" x-model="datos.direccion" aria-label="Dirección"></div>
+                        <div class="dt-inline"><span>Teléfono</span><input type="tel" x-model="datos.telefono" placeholder="+57 300 123 4567" autocomplete="tel" aria-label="Teléfono"></div>
+                        <div class="dt-inline"><span>Dirección</span><input type="text" x-model="datos.direccion" placeholder="Opcional" aria-label="Dirección"></div>
                     </div>
                 </section>
 
@@ -114,6 +127,14 @@
                         </template>
                     </div>
                 </section>
+            </div>
+        </div>
+
+        <div class="cf-guardar" x-show="sucio || guardando" x-transition.opacity x-cloak>
+            <span>Tienes cambios sin guardar</span>
+            <div style="display:flex;gap:8px">
+                <button type="button" @click="descartar" class="dt-btn" :disabled="guardando">Descartar</button>
+                <button type="button" @click="guardarPerfil" class="dt-btn pri" :disabled="guardando"><span x-text="guardando ? 'Guardando…' : 'Guardar cambios'">Guardar cambios</span></button>
             </div>
         </div>
 
@@ -169,6 +190,17 @@
                     return (this.porPais[this.pais] || []).filter(t => String(this.pagos[t] || '').trim()).map(t => ({ type: t, value: String(this.pagos[t]).trim() }));
                 },
 
+                // Lo que se guarda, en texto: si cambia respecto a lo último guardado aparece la barra de guardar
+                guardado: '',
+                get estado() { return JSON.stringify([this.datos, this.fotoPreview, this.galeria, this.redes, this.pais, this.listaPagos]); },
+                get sucio() { return this.guardado !== '' && this.estado !== this.guardado; },
+                init() {
+                    this.guardado = this.estado;
+                    window.addEventListener('beforeunload', (e) => { if (this.sucio && !this.descartando) e.preventDefault(); });
+                },
+                descartando: false,
+                descartar() { this.descartando = true; window.location.reload(); },
+
                 agregarRed() { if(this.redes.length < 4) this.redes.push({ plataforma: 'Instagram', usuario: '' }); },
                 quitarRed(index) { this.redes.splice(index, 1); },
 
@@ -222,16 +254,18 @@
                 async cargarGaleria(e) {
                     const files = Array.from(e.target.files || []);
                     e.target.value = '';
-                    for (const archivo of files.slice(0, 6 - this.galeria.length)) {
+                    for (const archivo of files.slice(0, Math.max(0, {{ \App\Support\Galeria::MAX_FOTOS }} - this.galeria.length))) {
                         try {
                             const img = await dtReducirImagen(archivo);
-                            if (this.galeria.length < 6) this.galeria.push({ url: img, titulo: '' });
+                            if (this.galeria.length < {{ \App\Support\Galeria::MAX_FOTOS }}) this.galeria.push({ url: img, titulo: '' });
                         } catch (error) { this.avisar('No pudimos leer una de las imágenes. Prueba con otra foto.', true); }
                     }
                 },
                 eliminarFoto(index) { this.galeria.splice(index, 1); },
 
                 async guardarPerfil() {
+                    if (!this.datos.nombre.trim()) return this.avisar('Escribe tu nombre público.', true);
+                    const enviado = this.estado;
                     this.guardando = true;
                     let formData = new FormData();
                     // Editar el perfil cargado en vez de crear uno nuevo
@@ -264,7 +298,8 @@
                             ? { message: 'Las fotos pesan demasiado para guardarlas juntas. Usa imágenes más livianas o sube menos a la vez.' }
                             : await respuesta.json();
                         if(resultado.status === 'success') {
-                            this.avisar('Cambios guardados');
+                            this.guardado = enviado;
+                            this.avisar('Cambios guardados: ya se ven en tu perfil');
                         } else {
                             this.avisar(resultado.message || 'No se pudieron guardar los cambios.', true);
                         }

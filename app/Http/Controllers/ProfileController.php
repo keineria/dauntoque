@@ -8,6 +8,7 @@ use App\Services\GeminiBio;
 use App\Support\Galeria;
 use App\Support\ImageStore;
 use App\Support\MediosPago;
+use App\Support\Nicknames;
 use App\Support\RedesSociales;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -29,36 +30,23 @@ class ProfileController extends Controller
         // Estado de la agenda para el bloque "Botón Agendar cita" del editor
         $agendaEstado = \App\Services\Agenda\Agenda::estado(Auth::id());
 
-        return view('editor', compact('perfil', 'mercados', 'agendaEstado'));
+        // Perfil nuevo: usuario sugerido. El segundo perfil comparte el enlace del primero, así que no hace falta elegirlo
+        $maestro = $perfil ? null : Profile::maestroDe(Auth::id());
+        $sugerido = $perfil ? null : (Nicknames::sugerir($maestro?->nickname ?? (string) Auth::user()->name, 1)[0] ?? '');
+
+        return view('editor', compact('perfil', 'mercados', 'agendaEstado', 'maestro', 'sugerido'));
     }
 
     public function validarNickname(Request $request)
     {
-        $error = self::errorNickname(strtolower(trim((string) $request->nickname)));
+        $nickname = strtolower(trim((string) $request->nickname));
+        $error = Nicknames::error($nickname);
 
-        return response()->json(['disponible' => $error === null, 'mensaje' => $error]);
-    }
-
-    /**
-     * Revisa un nickname (ya en minúsculas): formato, palabras reservadas y que nadie más lo use.
-     * Devuelve el error para mostrar o null si se puede usar.
-     */
-    private static function errorNickname(string $nickname, ?int $perfilId = null): ?string
-    {
-        if ($nickname === '') {
-            return 'Escribe un nombre de usuario.';
-        }
-        if (!preg_match('/^[a-z0-9._-]{3,30}$/', $nickname)) {
-            return 'El usuario debe tener de 3 a 30 caracteres: solo letras sin tilde, números, guion (-), guion bajo (_) o punto (.).';
-        }
-        if (in_array($nickname, config('perfiles.reservados'), true)) {
-            return 'Ese nombre de usuario está reservado. Elige otro.';
-        }
-        if (Profile::where('nickname', $nickname)->when($perfilId, fn ($q) => $q->where('id', '!=', $perfilId))->exists()) {
-            return 'Ese nombre de usuario ya está en uso. Elige otro.';
-        }
-
-        return null;
+        return response()->json([
+            'disponible' => $error === null,
+            'mensaje' => $error,
+            'sugerencias' => $error === null ? [] : Nicknames::sugerir(mb_substr($nickname, 0, 60)),
+        ]);
     }
 
     /** Reglas de los datos del perfil; los mensajes salen en español sin depender del idioma de la app. */
@@ -119,7 +107,7 @@ class ProfileController extends Controller
             // El nickname solo se revisa si es nuevo o cambia (los perfiles antiguos conservan el suyo)
             $nickname = strtolower(trim((string) $request->nickname));
             if (!$perfil->exists || ($nickname !== '' && $nickname !== $perfil->nickname)) {
-                if ($error = self::errorNickname($nickname, $perfil->id)) {
+                if ($error = Nicknames::error($nickname, $perfil->id)) {
                     return response()->json(['status' => 'error', 'message' => $error], 422);
                 }
                 $perfil->nickname = $nickname;
@@ -159,10 +147,17 @@ class ProfileController extends Controller
             $perfil->save();
 
             // Chip escaneado antes de tener perfil: va al perfil activo, igual que en NfcController
-            ActivarTarjetaController::enlazarPendiente($usuario->id);
+            $enlazada = ActivarTarjetaController::enlazarPendiente($usuario->id);
+            if ($enlazada) {
+                // La celebración de "tarjeta activada" sale al volver a Inicio
+                session(['nfc_celebrar' => true]);
+            }
 
             // nickname = link maestro de la cuenta (el botón "Ver mi perfil" del editor)
-            return response()->json(['status' => 'success', 'message' => 'Guardado exitoso', 'nickname' => Profile::maestroDe($usuario->id)?->nickname]);
+            return response()->json([
+                'status' => 'success', 'message' => 'Guardado exitoso', 'id' => $perfil->id,
+                'nickname' => Profile::maestroDe($usuario->id)?->nickname, 'tarjeta' => $enlazada,
+            ]);
         } catch (ValidationException $e) {
             return response()->json(['status' => 'error', 'message' => collect($e->errors())->flatten()->first()], 422);
         } catch (QueryException $e) {

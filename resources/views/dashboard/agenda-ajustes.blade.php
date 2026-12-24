@@ -54,25 +54,28 @@
     {{-- Horario semanal --}}
     <section class="dt-panel" id="horario">
         <div class="dt-panel-h"><h2>2 · Horario semanal</h2><span class="dt-sub" style="margin:0;font-size:12px">Hasta dos franjas por día, por ejemplo mañana y tarde</span></div>
-        <form method="POST" action="/dashboard/agenda/horario">
+        <form method="POST" action="/dashboard/agenda/horario" x-data>
             @csrf
+            @if(!array_filter($horario))
+                <button type="button" class="dt-btn" style="margin:0 0 14px" @click="$dispatch('horario-oficina')">Usar lunes a viernes, 8 a 12 y 2 a 6</button>
+            @endif
             @foreach($nombresDias as $n => $nombre)
                 @php $f = $horario[$n] ?? []; @endphp
-                <div x-data="{ abierto: {{ $f ? 'true' : 'false' }}, dos: {{ count($f) > 1 ? 'true' : 'false' }} }" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)">
+                <div x-data="{ abierto: {{ $f ? 'true' : 'false' }}, dos: {{ count($f) > 1 ? 'true' : 'false' }} }" @if($n >= 1 && $n <= 5) @horario-oficina.window="abierto = true; dos = true" @endif class="ag-dia" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)">
                     <label style="display:flex;gap:8px;align-items:center;width:130px;font-weight:700;cursor:pointer">
                         <input type="checkbox" name="abierto[{{ $n }}]" value="1" x-model="abierto"> {{ $nombre }}
                     </label>
                     <span class="dt-sub" style="margin:0" x-show="!abierto">Cerrado</span>
                     <div x-show="abierto" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                        <input class="dt-input" style="width:140px" type="time" name="dias[{{ $n }}][0][desde]" value="{{ $f[0]['desde'] ?? '08:00' }}">
+                        <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][0][desde]" value="{{ $f[0]['desde'] ?? '08:00' }}">
                         <span class="dt-sub" style="margin:0">a</span>
-                        <input class="dt-input" style="width:140px" type="time" name="dias[{{ $n }}][0][hasta]" value="{{ $f[0]['hasta'] ?? '12:00' }}">
+                        <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][0][hasta]" value="{{ $f[0]['hasta'] ?? '12:00' }}">
                         <template x-if="dos">
                             <span style="display:flex;gap:8px;align-items:center">
                                 <span class="dt-sub" style="margin:0">y</span>
-                                <input class="dt-input" style="width:140px" type="time" name="dias[{{ $n }}][1][desde]" value="{{ $f[1]['desde'] ?? '14:00' }}">
+                                <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][1][desde]" value="{{ $f[1]['desde'] ?? '14:00' }}">
                                 <span class="dt-sub" style="margin:0">a</span>
-                                <input class="dt-input" style="width:140px" type="time" name="dias[{{ $n }}][1][hasta]" value="{{ $f[1]['hasta'] ?? '18:00' }}">
+                                <input class="dt-input" style="width:128px;flex:0 1 128px;min-width:0" type="time" name="dias[{{ $n }}][1][hasta]" value="{{ $f[1]['hasta'] ?? '18:00' }}">
                                 <button type="button" class="dt-ico" @click="dos = false" aria-label="Quitar franja">✕</button>
                             </span>
                         </template>

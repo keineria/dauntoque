@@ -113,5 +113,9 @@
     @if (session('error'))
         <div x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 7000)" class="dt-toast err" role="alert">{{ session('error') }}</div>
     @endif
+    {{-- Sugerencia de activar la verificación en dos pasos (una vez por ingreso; nunca encima de la celebración de la tarjeta) --}}
+    @if (! request()->is('dashboard/cuenta*') && ! session('nfc_success') && \App\Support\DosPasos::avisoPendiente($usuarioPanel, session()->driver()))
+        @include('partials.aviso-dos-pasos')
+    @endif
 </body>
 </html>

@@ -142,13 +142,28 @@
         .dt-stat b { display:block; font-size:32px; font-weight:900; letter-spacing:-.03em; font-variant-numeric:tabular-nums; margin-top:8px; }
         .dt-stat span { color:var(--muted); font-size:13px; }
         .dt-stat .ic { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; }
+        /* Cifras: de a dos en el celular y cuatro en fila en el computador */
+        .dt-stats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px; margin-bottom:18px; }
+        @media (max-width: 1080px) { .dt-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .dt-stats { gap:10px; } .dt-stats .dt-stat { padding:14px 16px; border-radius:20px; } .dt-stats .dt-stat b { font-size:26px; margin-top:6px; } }
+        /* Interruptor de encendido y apagado (apps y ajustes) */
+        .dt-switch { display:inline-flex; align-items:center; gap:10px; min-height:32px; font-size:13px; font-weight:600; cursor:pointer; }
+        .dt-switch input { width:38px; height:22px; appearance:none; border-radius:99px; background:color-mix(in srgb, var(--text) 18%, transparent); position:relative; cursor:pointer; transition:background .15s; flex:none; margin:0; }
+        .dt-switch input::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .15s; }
+        .dt-switch input:checked { background:var(--pri-bg); }
+        .dt-switch input:checked::after { background:var(--on-pri); transform:translateX(16px); }
+        .dt-switch input:focus-visible { outline:none; box-shadow:var(--ring); }
+        .dt-switch input:disabled { opacity:.4; cursor:not-allowed; }
+        .dt-cuenta { height:40px; padding:0 12px 0 5px; border-radius:999px; max-width:220px; }
+        .dt-cuenta .n { overflow:hidden; text-overflow:ellipsis; }
         .dt-chip { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--soft-2); color:var(--muted); }
         .dt-chip.up { background:rgba(34,197,94,.12); color:var(--ok-t); }
+        .dt-chip.warn { background:color-mix(in srgb, var(--warn-t) 15%, transparent); color:var(--warn-t); }
         .dt-chip.down { background:rgba(239,68,68,.12); color:var(--bad-t); }
         .dt-ico { width:34px; height:34px; border-radius:10px; border:1px solid var(--border); background:var(--sunken); display:grid; place-items:center; color:var(--muted); cursor:pointer; }
         .dt-ico:hover { color:var(--strong); border-color:var(--field-line); }
         .dt-ico svg { width:15px; height:15px; }
-        .dt-toast { position:fixed; left:50%; top:22px; transform:translateX(-50%); background:var(--toast-bg); backdrop-filter:blur(14px); color:var(--text); border:1px solid rgba(34,197,94,.45); border-radius:16px; padding:12px 18px; font-size:13px; font-weight:700; z-index:9000; box-shadow:0 0 30px rgba(34,197,94,.18); }
+        .dt-toast { width:max-content; max-width:calc(100vw - 32px); position:fixed; left:50%; top:22px; transform:translateX(-50%); background:var(--toast-bg); backdrop-filter:blur(14px); color:var(--text); border:1px solid rgba(34,197,94,.45); border-radius:16px; padding:12px 18px; font-size:13px; font-weight:700; z-index:9000; box-shadow:0 0 30px rgba(34,197,94,.18); }
         .dt-toast.err { border-color:rgba(239,68,68,.55); box-shadow:0 0 30px rgba(239,68,68,.2); }
         button:focus-visible, a:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
 
@@ -278,5 +293,12 @@
             .dt-tabbar a svg { width:20px; height:20px; }
             .dt-tabbar a.on { color:var(--nav-on-text); background:var(--nav-on-bg); }
             .dt-tiles { grid-template-columns:1fr; }
+            /* Estilos y temas en una fila que se desliza: una sola columna hacía la página interminable */
+            .dt-styles { display:grid; grid-template-columns:none !important; grid-auto-flow:column; grid-auto-columns:min(42%, 170px); overflow-x:auto; scroll-snap-type:x proximity; padding:4px 2px 10px; margin-inline:-2px; }
+            .dt-styles > * { scroll-snap-align:start; }
+            /* Botones y campos cómodos para el dedo; 16 px evita que el iPhone acerque la página al escribir */
+            .dt-btn { min-height:42px; }
+            .dt-ico { width:42px; height:42px; }
+            .dt-input, .dt-inline input, .dt-inline select { font-size:16px; }
         }
     </style>

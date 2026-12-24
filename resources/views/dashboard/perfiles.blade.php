@@ -8,16 +8,16 @@
     <div class="dt-head">
         <div>
             <h1 class="dt-h1">Mis perfiles</h1>
-            <p class="dt-sub">Cada perfil tiene su propio estilo. El que lleva la etiqueta verde es el que se ve en público y abre tu tarjeta NFC.</p>
+            <p class="dt-sub">Cada perfil tiene su propio estilo. Tu tarjeta y tu enlace abren el que tiene la etiqueta verde.</p>
         </div>
-        <div class="dt-panel" style="display:flex;align-items:center;gap:14px;padding:8px 8px 8px 14px">
+        <div class="dt-panel" style="display:flex;align-items:center;gap:14px;padding:8px 8px 8px 14px;min-height:56px">
             <div>
-                <b style="font-size:13px"><span x-text="fichas.length"></span> de {{ $limite }} perfiles</b>
-                <div style="width:90px;height:5px;border-radius:9px;background:var(--surface);overflow:hidden;margin-top:4px">
-                    <div style="height:100%;background:var(--primary)" :style="`width:${Math.min(100, fichas.length * 100 / {{ $limite }})}%`"></div>
+                <b style="font-size:13px;padding-right:8px"><span x-text="fichas.length"></span> de {{ $limite }} perfiles</b>
+                <div style="width:90px;height:5px;border-radius:9px;background:var(--soft-2);overflow:hidden;margin-top:4px">
+                    <div style="height:100%;background:var(--primary)" :style="{ width: Math.min(100, fichas.length * 100 / {{ $limite }}) + '%' }"></div>
                 </div>
             </div>
-            <button class="dt-btn pri" @click="nuevo()" :disabled="fichas.length >= {{ $limite }}">
+            <button class="dt-btn pri" @click="nuevo()" x-show="fichas.length < {{ $limite }}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Nuevo perfil
             </button>
         </div>
@@ -29,7 +29,7 @@
 
         <template x-if="fichas.length === 0">
             <button class="dt-new" style="max-width:320px;width:100%" @click="nuevo()">
-                <div><b style="display:block;color:var(--text)">Crea tu primer perfil</b><small>La Forja lo armará contigo paso a paso.</small></div>
+                <div><b style="display:block;color:var(--text)">Crea tu primer perfil</b><small>Con tu nombre ya puedes empezar.</small></div>
             </button>
         </template>
 
@@ -56,9 +56,6 @@
                             <a class="dt-ico" x-show="p.publico" :href="'/' + p.nickname" target="_blank" title="Ver perfil público" aria-label="Ver perfil público">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                             </a>
-                            <button class="dt-ico" x-show="!p.publico" @click="activar(p)" title="Mostrar en público y en mi tarjeta" aria-label="Mostrar en público y en mi tarjeta">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1"/></svg>
-                            </button>
                             <div style="position:relative" x-data="{ abierto: false }">
                                 <button class="dt-ico" @click="abierto = !abierto" @click.away="abierto = false" title="Más opciones" aria-label="Más opciones">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
@@ -70,6 +67,11 @@
                             </div>
                         </div>
                     </div>
+                    {{-- La acción más importante de esta pantalla, con su nombre a la vista y no solo un ícono --}}
+                    <button type="button" class="dt-btn" x-show="!p.publico" @click="activar(p)" :disabled="activando" style="width:100%">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a8 8 0 0 1 0 8M9.5 6a12 12 0 0 1 0 12M13 4a16 16 0 0 1 0 16"/></svg>
+                        <span x-text="activando ? 'Cambiando…' : 'Mostrar en mi tarjeta'">Mostrar en mi tarjeta</span>
+                    </button>
                 </div>
             </template>
 
@@ -85,7 +87,7 @@
 
     {{-- Diseño y estilo del perfil seleccionado --}}
     <template x-if="actual">
-    <section class="dt-panel" aria-labelledby="h-estilo">
+    <section class="dt-panel" aria-labelledby="h-estilo" style="margin-top:18px">
         <div class="dt-panel-h">
             <h2 id="h-estilo">Diseño de <span x-text="actual.nombrePerfil"></span></h2>
             <span class="dt-chip">Se guarda solo</span>
@@ -151,7 +153,7 @@
                     <button :class="['rounded-none','-skew-x-12'].includes(actual.forma) ? 'on' : ''" @click="cambiar({ forma_botones: 'rounded-none' }, 'forma', 'rounded-none')">Rectos</button>
                 </div>
             </div>
-            <a class="dt-btn" :href="'/editor?id=' + actual.id + '&step=8'">Más opciones de diseño</a>
+            <a class="dt-btn" :href="'/editor?id=' + actual.id + '&step=6'">Más opciones de diseño</a>
         </div>
 
         <span class="dt-label" style="margin-top:24px">Tipografía</span>
@@ -190,7 +192,7 @@
             fichas: @json($fichas),
             sel: null,
             aEliminar: null,
-            toast: '', toastError: false, toastT: null, guardarT: null,
+            activando: false, toast: '', toastError: false, toastT: null, guardarT: null,
             estilos: [
                 { id: 'onyx', nombre: 'Ónix', desc: 'Negro y dorado' },
                 { id: 'medianoche', nombre: 'Medianoche', desc: 'Azul profundo' },
@@ -270,11 +272,16 @@
             },
 
             async activar(p) {
+                this.activando = true;
                 try {
                     const r = await this.llamar(`/perfil/${p.id}/activar`, 'POST');
                     if (r.status !== 'success') return this.avisar(r.message, true);
-                    window.location.reload();
+                    // El chip se muda con el perfil público, que siempre va de primero en la lista
+                    const chip = this.fichas.some(x => x.tieneChip);
+                    this.fichas = [p, ...this.fichas.filter(x => x.id !== p.id)].map(x => ({ ...x, publico: x.id === p.id, tieneChip: chip && x.id === p.id }));
+                    this.avisar(`Listo: tu tarjeta y tu enlace ahora abren «${p.nombrePerfil}»`);
                 } catch (e) { this.avisar('Sin conexión con el servidor.', true); }
+                finally { this.activando = false; }
             },
             async duplicar(p) {
                 try {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\GuardarTemaPanelRequest;
+use App\Http\Requests\RecordarDosPasosRequest;
 use App\Support\DosPasos;
 use App\Support\TemaPanel;
 use App\Support\Totp;
@@ -68,6 +69,16 @@ class CuentaController extends Controller
         $request->session()->put('dos_pasos_nuevo', Totp::secreto());
 
         return redirect('/dashboard/cuenta#dos-pasos');
+    }
+
+    /** Respuesta al aviso del panel: volver a recordarlo en un mes o solo cerrarlo por esta sesión. */
+    public function recordarDosPasos(RecordarDosPasosRequest $request): JsonResponse|RedirectResponse
+    {
+        $request->validated('cuando') === 'mes'
+            ? DosPasos::recordarEnUnMes($request->user())
+            : DosPasos::cerrarAviso($request->session());
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back();
     }
 
     /** Activa la verificación cuando el primer código de la app coincide. */

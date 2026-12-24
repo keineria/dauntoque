@@ -12,6 +12,10 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+    <script>
+        // Al cerrar sesión se borra de este navegador el perfil que estaba a medio crear (ver editor.blade.php)
+        function dtOlvidarBorrador() { try { localStorage.removeItem('dt_borrador_{{ Auth::id() }}'); } catch (e) {} }
+    </script>
 
 </head>
 @php
@@ -83,7 +87,7 @@
 
             <div style="margin-top:auto">
                 <div class="dt-sep"></div>
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" @submit="dtOlvidarBorrador()">
                     @csrf
                     <button type="submit" class="dt-nav" style="width:100%;border:0;background:none;cursor:pointer;text-align:left">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4-4-4M21 12H9M13 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7"/></svg>Cerrar sesión
@@ -96,11 +100,11 @@
             <header class="dt-top">
                 <div><div style="font-size:20px;font-weight:900;letter-spacing:-.02em" x-text="`Hola, ${nombreUsuario.split(' ')[0]} 👋`"></div><div class="dt-sub" style="margin:0;font-size:12.5px">Tu centro de mando digital.</div></div>
                 <div style="position:relative">
-                    <button @click="menuCuenta = !menuCuenta" class="dt-btn" style="border-radius:999px;padding:0 12px 0 4px;height:36px">
+                    <button type="button" @click="menuCuenta = !menuCuenta" :aria-expanded="menuCuenta" aria-label="Mi cuenta" class="dt-btn dt-cuenta">
                         <span style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:var(--on-pri);display:grid;place-items:center;font-size:12px;font-weight:800;box-shadow:var(--glow)" x-text="nombreUsuario.charAt(0).toUpperCase()"></span>
-                        <span x-text="nombreUsuario"></span>
+                        <span class="n" x-text="nombreUsuario"></span>
                     </button>
-                    <div x-show="menuCuenta" x-cloak @click.away="menuCuenta = false" class="dt-panel" style="position:absolute;right:0;top:44px;width:280px;z-index:60;box-shadow:var(--shadow-lg)">
+                    <div x-show="menuCuenta" x-cloak @click.away="menuCuenta = false" @keydown.escape.window="menuCuenta = false" class="dt-panel" style="position:absolute;right:0;top:48px;width:280px;z-index:60;background:var(--card-solid);box-shadow:var(--shadow-lg)">
                         <p class="dt-label" style="margin:0">Configuración</p>
                         <p style="margin:4px 0 0;font-weight:600" x-text="nombreUsuario"></p>
                         <p class="dt-sub" style="margin:0" x-text="correoUsuario"></p>
@@ -109,6 +113,11 @@
                         <a href="/dashboard/cuenta" class="dt-nav" style="padding:8px 10px">Mi cuenta y seguridad</a>
                         <a href="/dashboard/ayuda" class="dt-nav" style="padding:8px 10px">Ayuda y preguntas frecuentes</a>
                         @if ($usuarioPanel?->esAdmin())<a href="/admin" class="dt-nav" style="padding:8px 10px">Administrador</a>@endif
+                        {{-- En el celular no hay menú lateral: sin este botón no había cómo cerrar la sesión --}}
+                        <form method="POST" action="{{ route('logout') }}" @submit="dtOlvidarBorrador()">
+                            @csrf
+                            <button type="submit" class="dt-nav" style="padding:8px 10px;width:100%;border:0;background:none;cursor:pointer;text-align:left">Cerrar sesión</button>
+                        </form>
                     </div>
                 </div>
             </header>
@@ -122,11 +131,11 @@
 
         {{-- Dentro de .dt-app para que las ventanas (z-index 80+) queden encima de la barra en el celular --}}
         <nav class="dt-tabbar" aria-label="Menú">
-            <a href="/dashboard" class="{{ request()->is('dashboard') ? 'on' : '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
-            <a href="/dashboard/perfiles" class="{{ request()->is('dashboard/perfiles') ? 'on' : '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 9h4M14 13h4M6 17h12"/></svg>Perfiles</a>
-            <a href="/dashboard/analiticas" class="{{ request()->is('dashboard/analiticas') ? 'on' : '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analíticas</a>
-            <a href="/dashboard/apps" class="{{ request()->is('dashboard/apps') || request()->is('dashboard/agenda*') || request()->is('dashboard/calificame*') || request()->is('dashboard/musica*') || request()->is('dashboard/botones*') ? 'on' : '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>Apps</a>
-            <a href="/dashboard/configuracion" class="{{ request()->is('dashboard/configuracion') ? 'on' : '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Datos</a>
+            <a href="/dashboard" class="{{ request()->is('dashboard') ? 'on' : '' }}" @if(request()->is('dashboard')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+            <a href="/dashboard/perfiles" class="{{ request()->is('dashboard/perfiles') ? 'on' : '' }}" @if(request()->is('dashboard/perfiles')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 9h4M14 13h4M6 17h12"/></svg>Perfiles</a>
+            <a href="/dashboard/analiticas" class="{{ request()->is('dashboard/analiticas') ? 'on' : '' }}" @if(request()->is('dashboard/analiticas')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analíticas</a>
+            <a href="/dashboard/apps" class="{{ request()->is('dashboard/apps') || request()->is('dashboard/agenda*') || request()->is('dashboard/calificame*') || request()->is('dashboard/musica*') || request()->is('dashboard/botones*') ? 'on' : '' }}" @if(request()->is('dashboard/apps') || request()->is('dashboard/agenda*') || request()->is('dashboard/calificame*') || request()->is('dashboard/musica*') || request()->is('dashboard/botones*')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>Apps</a>
+            <a href="/dashboard/configuracion" class="{{ request()->is('dashboard/configuracion') ? 'on' : '' }}" @if(request()->is('dashboard/configuracion')) aria-current="page" @endif><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Datos</a>
         </nav>
     </div>
 
@@ -136,6 +145,10 @@
     @endif
     @if (session('error'))
         <div x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 7000)" class="dt-toast err" role="alert">{{ session('error') }}</div>
+    @endif
+    {{-- Sugerencia de activar la verificación en dos pasos (una vez por ingreso; nunca encima de la celebración de la tarjeta) --}}
+    @if (! request()->is('dashboard/cuenta*') && ! session('nfc_success') && \App\Support\DosPasos::avisoPendiente($usuarioPanel, session()->driver()))
+        @include('partials.aviso-dos-pasos')
     @endif
 </body>
 </html>

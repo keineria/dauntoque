@@ -29,13 +29,29 @@
         .ed-step.on { background:var(--surface); color:var(--text); font-weight:600; }
         .ed-step.on i { border-color:var(--primary); color:var(--primary); }
         .ed-step.done { color:var(--text); cursor:pointer; }
-        .ed-step.done i { background:var(--primary); border-color:var(--primary); color:var(--on-pri); }
+        .ed-step.done i { background:var(--primary-soft); border-color:transparent; color:var(--link); }
         .ed-step.done:hover { background:var(--surface); }
         .ed-main { flex:1; min-width:0; padding:28px 28px 120px; max-width:600px; }
         .ed-bar { height:5px; border-radius:9px; background:var(--surface); overflow:hidden; margin:14px 0 22px; }
         .ed-bar span { display:block; height:100%; background:var(--primary); transition:width .4s; }
-        .ed-foot { flex:none; border-top:1px solid var(--border); padding:12px 24px; display:flex; justify-content:space-between; gap:10px; background:var(--bg); }
-        .ed-opt { height:38px; border:1px solid var(--border); border-radius:7px; background:var(--card); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; }
+        .ed-bar.sin { height:0; margin:0 0 18px; }
+        .ed-toast { display:flex; gap:12px; align-items:center; }
+        .ed-foot { flex:none; border-top:1px solid var(--border); padding:12px 24px calc(12px + env(safe-area-inset-bottom, 0px)); align-items:center; display:flex; justify-content:space-between; gap:10px; background:var(--bg); }
+        .ed-foot .dt-btn { height:42px; }
+        .ed-campo { margin-top:18px; }
+        .ed-error { margin:6px 0 0; color:var(--bad-t); font-size:12.5px; font-weight:600; }
+        [aria-invalid="true"].dt-input, .ed-nick.mal { border-color:var(--danger); }
+        .ed-nick.bien { border-color:var(--success); }
+        .ed-nick input { text-transform:lowercase; padding-left:0; }
+        .ed-nick > span { padding-right:2px; }
+        .ed-estado { width:40px; flex:none; display:grid; place-items:center; font-style:normal; font-weight:800; color:var(--ok-t); }
+        .ed-gira { width:16px; height:16px; border-radius:50%; border:2px solid var(--border); border-top-color:var(--primary); animation:ed-girar .7s linear infinite; }
+        @keyframes ed-girar { to { transform:rotate(360deg); } }
+        .ed-ayuda { margin:8px 0 0; font-size:12.5px; color:var(--muted); }
+        .ed-ayuda.mal { color:var(--bad-t); font-weight:600; } .ed-ayuda.bien { color:var(--ok-t); font-weight:600; }
+        .ed-sugeridos { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; font-size:12.5px; color:var(--muted); }
+        .ed-borrador { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; }
+        .ed-opt { height:42px; border:1px solid var(--border); border-radius:7px; background:var(--card); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; }
         .ed-opt.on { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
         .ed-drop { border:1.5px dashed var(--border); border-radius:10px; background:var(--surface); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:18px; color:var(--muted); font-size:13px; cursor:pointer; position:relative; text-align:center; }
         .ed-drop:hover { border-color:var(--primary); color:var(--text); }
@@ -61,13 +77,20 @@
         .ed-preview { width:50%; display:flex; align-items:center; justify-content:center; background:var(--surface); border-left:1px solid var(--border); position:relative; }
         .ed-preview-label { position:absolute; top:18px; left:24px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
 
-        @media (max-width: 900px) {
-            .ed-steps { display:none; }
+        /* Tableta y celular: las secciones pasan a una fila deslizable arriba */
+        @media (max-width: 1100px) {
+            .ed-body { flex-direction:column; }
+            .ed-steps { position:sticky; top:0; z-index:20; width:auto; flex-direction:row; gap:6px; padding:10px 16px; overflow-x:auto; scrollbar-width:none; background:var(--bg); border-bottom:1px solid var(--border); }
+            .ed-steps::-webkit-scrollbar { display:none; }
+            .ed-step { width:auto; flex:none; min-height:38px; padding:6px 12px 6px 8px; border:1px solid var(--border); border-radius:99px; white-space:nowrap; }
+            .ed-step.on { border-color:var(--primary); }
+            .ed-main { flex:none; width:100%; box-sizing:border-box; }
         }
         @media (max-width: 768px) {
             .ed-app { height:100dvh; }
             .ed-form { width:100%; }
-            .ed-main { padding:20px 16px 120px; }
+            .ed-main { padding:20px 16px 60px; }
+            .ed-main.con-flota { padding-bottom:250px; }
             .ed-top, .ed-foot { padding-left:16px; padding-right:16px; }
             .ed-preview { display:none; }
             .ed-preview.abierta { display:flex; position:fixed; inset:0; z-index:200; width:100%; flex-direction:column; }
@@ -79,20 +102,21 @@
         .ed-pantalla { position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; }
         .ed-pantalla::-webkit-scrollbar { display:none; }
         .ed-pantalla .pp-wrap { padding-top:30px; }
-        .ed-tocar, .ed-cerrar { display:none; }
+        .ed-tocar, .ed-cerrar, .ed-ver { display:none; }
         @media (max-height: 780px) and (min-width: 769px) { .ed-telefono { transform:scale(.86); } }
         @media (max-height: 680px) and (min-width: 769px) { .ed-telefono { transform:scale(.74); } }
         @media (max-width: 768px) {
-            .ed-preview { display:block; position:fixed; right:10px; bottom:76px; width:96px; height:196px; z-index:60; border:0; background:transparent; overflow:visible; }
+            .ed-ver { display:inline-flex; height:38px; min-height:38px; } .ed-modo { display:none; }
+            .ed-preview { display:none; }
+            .ed-preview.ed-flota { display:block; position:fixed; right:10px; bottom:calc(78px + env(safe-area-inset-bottom, 0px)); width:96px; height:196px; z-index:60; border:0; background:transparent; overflow:visible; }
             .ed-preview .ed-preview-label { display:none; }
             .ed-preview .ed-telefono { position:absolute; top:0; left:0; transform:scale(.3); transform-origin:top left; cursor:zoom-in; box-shadow:0 20px 40px rgba(0,0,0,.35); }
             .ed-preview .ed-pantalla { pointer-events:none; }
-            .ed-tocar { display:block; position:absolute; left:50%; bottom:-4px; transform:translate(-50%, 100%); white-space:nowrap; font-size:10.5px; font-weight:600; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:999px; padding:2px 8px; }
+            .ed-tocar { display:block; position:absolute; left:50%; top:-8px; transform:translate(-50%, -100%); white-space:nowrap; font-size:10.5px; font-weight:600; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:999px; padding:2px 8px; }
             .ed-preview.abierta { position:fixed; inset:0; width:auto; height:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:var(--bg); padding:16px; }
             .ed-preview.abierta .ed-telefono { position:relative; transform:scale(.9); transform-origin:center; cursor:default; }
             .ed-preview.abierta .ed-pantalla { pointer-events:auto; }
             .ed-preview.abierta .ed-cerrar { display:inline-flex; position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:5; }
-            .ed-foot { padding-right:120px; }
         }
         @media (max-width: 768px) and (max-height: 760px) { .ed-preview.abierta .ed-telefono { transform:scale(.8); } }
         @media (max-width: 768px) and (max-height: 660px) { .ed-preview.abierta .ed-telefono { transform:scale(.68); } }
@@ -107,48 +131,66 @@
         <div style="display:flex;justify-content:flex-end"><button @click="toastError = ''" class="dt-btn pri">Entendido</button></div>
     </div>
 
+    <div class="dt-toast" x-show="aviso" x-transition.opacity x-cloak role="status"><div class="ed-toast">
+        <span x-text="aviso"></span>@if($perfil)<a href="/{{ \App\Models\Profile::maestroDe($perfil->user_id)?->nickname }}" target="_blank" style="color:var(--link);white-space:nowrap">Ver mi perfil</a>@endif
+    </div></div>
+
     <div class="ed-app">
         <section class="ed-form">
             <header class="ed-top">
-                <a href="/dashboard/perfiles" class="ed-back">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Mis perfiles
+                <a href="{{ $maestro || $perfil ? '/dashboard/perfiles' : '/dashboard' }}" class="ed-back">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>{{ $maestro || $perfil ? 'Mis perfiles' : 'Inicio' }}
                 </a>
-                <span class="dt-chip" x-text="modoActual === 'editar' ? 'Editando perfil' : 'Creando perfil nuevo'"></span>
+                <button type="button" class="dt-btn ed-ver" @click="modalPreviewMovil = true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Vista previa
+                </button>
+                <span class="dt-chip ed-modo" x-text="modoActual === 'editar' ? 'Editando «' + nombrePerfil + '»' : 'Creando perfil nuevo'"></span>
             </header>
 
             <div class="ed-body">
-                {{-- Lista de pasos --}}
-                <nav class="ed-steps" aria-label="Pasos">
-                    <template x-for="n in totalPasos" :key="n">
-                        <button class="ed-step" x-show="!(n === 1 && modoActual === 'editar')"
-                                :class="n === paso ? 'on' : (n < paso ? 'done' : '')"
-                                @click="if (n < paso) paso = n" :aria-current="n === paso ? 'step' : null">
-                            <i x-text="n < paso ? '✓' : n"></i><span x-text="titulos[n]"></span>
+                {{-- Lista de pasos: al editar se entra directo a cualquiera; al crear, a los que ya se vieron --}}
+                <nav class="ed-steps" aria-label="Secciones del perfil">
+                    <template x-for="n in pasos" :key="n">
+                        <button type="button" class="ed-step" :class="n === paso ? 'on' : (puedeIr(n) ? 'done' : '')" :disabled="!puedeIr(n)"
+                                @click="irA(n)" :aria-current="n === paso ? 'step' : null" :data-paso="n">
+                            <i x-text="modoActual === 'crear' && n < paso ? '✓' : pasos.indexOf(n) + 1"></i><span x-text="titulos[n]"></span>
                         </button>
                     </template>
                 </nav>
 
-                <div class="ed-main">
-                    <p class="dt-label" style="margin:0" x-text="`Paso ${paso} de ${totalPasos}`"></p>
+                <div class="ed-main" :class="paso === 6 && 'con-flota'">
+                    {{-- Perfil a medio crear que quedó guardado en este navegador --}}
+                    <div class="sp-aviso ed-borrador" x-show="borradorRecuperado" x-cloak role="status">
+                        <span><b>Seguimos donde ibas.</b> Recuperamos lo que habías escrito.</span>
+                        <button type="button" class="dt-btn" @click="empezarDeCero()">Empezar de cero</button>
+                    </div>
+                    <div x-show="modoActual === 'crear'">
+                        <p class="dt-label" style="margin:0" x-text="`Paso ${pasos.indexOf(paso) + 1} de ${pasos.length}`"></p>
+                    </div>
                     <h1 class="dt-h1" style="margin-top:2px" x-text="titulos[paso]"></h1>
                     <p class="dt-sub" x-text="subtitulos[paso]"></p>
-                    <div class="ed-bar"><span :style="`width:${progreso}%`"></span></div>
+                    <div class="ed-bar" :class="modoActual === 'editar' && 'sin'"><span :style="{ width: progreso + '%' }"></span></div>
 
                     <div class="dt-panel">
-                        {{-- PASO 1: usuario (solo al crear) --}}
+                        {{-- PASO 1: usuario (solo al crear). Se revisa solo mientras se escribe --}}
                         <div x-show="paso === 1 && modoActual === 'crear'">
-                            <label class="dt-label" for="ed-nick">Tu usuario único</label>
-                            <div style="display:flex;gap:8px">
-                                <div class="dt-inline" style="flex:1"><span>{{ \App\Models\Profile::prefijoPublico() }}</span><input id="ed-nick" type="text" x-model="nickname" @input="nickValidado = false; nickError = ''" placeholder="carlos" style="text-transform:lowercase"></div>
-                                <button @click="validarNickname" class="dt-btn" style="height:40px">
-                                    <span x-show="!validandoNick">Validar</span><span x-show="validandoNick">…</span>
-                                </button>
+                            <label class="dt-label" for="ed-nick">Tu enlace</label>
+                            <div class="dt-inline ed-nick" :class="nickError ? 'mal' : (nickValidado ? 'bien' : '')">
+                                <span>{{ \App\Models\Profile::prefijoPublico() }}</span>
+                                <input id="ed-nick" type="text" x-model="nickname" @input="escribirNick()" @keydown.enter.prevent="if (nickValidado) irA(2)" placeholder="carlos" maxlength="30"
+                                       autocomplete="off" autocapitalize="none" spellcheck="false" :aria-invalid="!!nickError" aria-describedby="ed-nick-estado">
+                                <i class="ed-estado" aria-hidden="true"><span x-show="validandoNick" class="ed-gira"></span><span x-show="nickValidado && !validandoNick" x-cloak>✓</span></i>
                             </div>
-                            <p x-show="nickValidado" style="margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--success)">✓ Usuario disponible</p>
-                            <p x-show="nickError !== ''" style="margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--danger)" x-text="nickError"></p>
+                            <p id="ed-nick-estado" class="ed-ayuda" :class="nickError ? 'mal' : (nickValidado ? 'bien' : '')" role="status"
+                               x-text="nickError || (validandoNick ? 'Revisando si está libre…' : (nickValidado ? 'Disponible. Así abrirá tu tarjeta y tu QR.' : 'Usa tu nombre o el de tu negocio: letras sin tilde, números, punto o guion.'))"></p>
+                            <div class="ed-sugeridos" x-show="sugerencias.length > 0" x-cloak>
+                                <span>Libres:</span>
+                                <template x-for="u in sugerencias" :key="u"><button type="button" class="dt-btn" @click="nickname = u; escribirNick()" x-text="u"></button></template>
+                            </div>
+                            <p class="dt-sub" style="font-size:12.5px;margin-top:14px">Elígelo bien: después no se cambia desde el panel, para que tus enlaces y QR nunca se rompan.</p>
                         </div>
 
-                        {{-- PASO 2: tipo, foto y nombre --}}
+                        {{-- PASO 2: uso, foto, nombre, profesión y descripción con IA --}}
                         <div x-show="paso === 2" x-cloak>
                             <span class="dt-label">¿Qué uso le darás a tu tarjeta?</span>
                             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px">
@@ -163,27 +205,52 @@
                                 <template x-if="fotoPreview"><img :src="fotoPreview" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid var(--primary)"></template>
                                 <template x-if="fotoPreview"><span style="font-size:12px">Cambiar foto</span></template>
                             </label>
-                            <label class="dt-label" for="ed-nombre">Tu nombre público</label>
-                            <input id="ed-nombre" type="text" x-model="nombre" placeholder="Tu nombre completo" class="dt-input">
-                        </div>
-
-                        {{-- PASO 3: profesión --}}
-                        <div x-show="paso === 3" x-cloak>
-                            <label class="dt-label" for="ed-prof">Título o profesión</label>
-                            <input id="ed-prof" type="text" x-model="profesion" placeholder="ej. Consultor de negocios" class="dt-input">
-                        </div>
-
-                        {{-- PASO 4: biografía con IA --}}
-                        <div x-show="paso === 4" x-cloak>
-                            <label class="dt-label" for="ed-bio">Descripción del perfil</label>
-                            <textarea id="ed-bio" x-model="bio" rows="5" class="dt-input" placeholder="Escribe a qué te dedicas o deja que la IA lo redacte."></textarea>
-                            <div style="display:flex;justify-content:flex-end;margin-top:10px">
-                                <button @click="mejorarConIA" :disabled="generandoIA" class="dt-btn" style="border-color:rgba(139,92,246,.5);background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 0 18px rgba(124,58,237,.35)">
+                            <label class="dt-label" for="ed-nombre">Nombre que verán tus clientes</label>
+                            <input id="ed-nombre" type="text" x-model="nombre" maxlength="100" autocomplete="name" placeholder="Tu nombre completo o el de tu negocio" class="dt-input" :aria-invalid="!!errores.nombre" @input="delete errores.nombre">
+                            <p class="ed-error" x-show="errores.nombre" x-text="errores.nombre" role="alert"></p>
+                            <div class="ed-campo">
+                                <label class="dt-label" for="ed-prof" x-text="tipoPerfil === 'empresa' ? 'Qué hace tu empresa (opcional)' : 'Título o profesión (opcional)'">Título o profesión</label>
+                                <input id="ed-prof" type="text" x-model="profesion" maxlength="120" placeholder="ej. Consultor de negocios" class="dt-input">
+                            </div>
+                            <div class="ed-campo"><label class="dt-label" for="ed-bio">Descripción (opcional)</label>
+                            <textarea id="ed-bio" x-model="bio" rows="4" maxlength="1500" class="dt-input" placeholder="Escribe a qué te dedicas y qué ganan tus clientes contigo. La IA puede mejorarlo."></textarea>
+                            <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:10px">
+                                <button type="button" x-show="bioAnterior !== null" x-cloak @click="bio = bioAnterior; bioAnterior = null" class="dt-btn">Volver a mi texto</button>
+                                <button type="button" @click="mejorarConIA" :disabled="generandoIA" class="dt-btn" style="border-color:rgba(139,92,246,.5);background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 0 18px rgba(124,58,237,.35)">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
                                     <span x-show="!generandoIA">Mejorar con IA</span><span x-show="generandoIA">Redactando…</span>
                                 </button>
                             </div>
+                            </div>
+                        </div>
 
+                        {{-- PASO 3: contacto, redes y agenda --}}
+                        <div x-show="paso === 3" x-cloak>
+                            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+                                <div class="dt-inline"><span>WhatsApp</span><input type="tel" x-model="telefono" maxlength="30" autocomplete="tel" placeholder="Con indicativo, ej. +57 300 123 4567" aria-label="Teléfono o WhatsApp" @input="delete errores.telefono"></div>
+                                <p class="ed-error" x-show="errores.telefono" x-text="errores.telefono" role="alert"></p>
+                                <div class="dt-inline"><span>Correo</span><input type="email" x-model="correo" placeholder="nombre@correo.com" autocomplete="email" aria-label="Correo" @input="delete errores.correo"></div>
+                                <p class="ed-error" x-show="errores.correo" x-text="errores.correo" role="alert"></p>
+                                <div class="dt-inline"><span>Dirección</span><input type="text" x-model="direccion" placeholder="Opcional" aria-label="Dirección"></div>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:center"><span class="dt-label">Redes sociales</span><span class="dt-chip" x-text="`${redesSeleccionadas.length}/4`"></span></div>
+                            <div class="ed-redes" :class="redesSeleccionadas.length >= 4 ? 'lleno' : ''">
+                                <template x-for="red in opcionesRedes" :key="red.id">
+                                    <button @click="agregarRed(red)" x-show="!redesSeleccionadas.find(r => r.id === red.id)" class="ed-red">
+                                        <span x-html="red.svg"></span><span x-text="red.id === 'x' ? 'X' : red.nombre"></span>
+                                    </button>
+                                </template>
+                            </div>
+                            <p class="dt-sub" style="font-size:12px;margin:0 0 10px" x-show="redesSeleccionadas.length > 0">Escribe solo tu nombre de usuario (ej. carlos_123); el enlace se crea solo.</p>
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <template x-for="(red, index) in redesSeleccionadas" :key="index">
+                                    <div class="dt-inline">
+                                        <span class="ed-ico-red" x-html="red.svg"></span>
+                                        <input type="text" x-model="red.usuario" :placeholder="'Tu usuario de ' + red.nombre" :aria-label="'Usuario de ' + red.nombre">
+                                        <button @click="quitarRed(index)" style="border:0;background:none;padding:0 12px;color:var(--danger);font-size:18px;cursor:pointer" aria-label="Quitar red">&times;</button>
+                                    </div>
+                                </template>
+                            </div>
                             {{-- Botón "Agendar cita" de la app Agenda --}}
                             <div class="dt-panel" style="margin-top:20px;padding:16px">
                                 <b style="font-size:14px">📅 Botón "Agendar cita"</b>
@@ -207,13 +274,13 @@
                             </div>
                         </div>
 
-                        {{-- PASO 5: galería --}}
-                        <div x-show="paso === 5" x-cloak>
-                            <span class="dt-label">Portafolio o productos (máx. 4)</span>
-                            <div class="ed-drop" x-show="galeriaPreviews.length < 4" style="margin-bottom:12px">
+                        {{-- PASO 4: fotos --}}
+                        <div x-show="paso === 4" x-cloak>
+                            <span class="dt-label">Portafolio o productos (máx. {{ \App\Support\Galeria::MAX_FOTOS }})</span>
+                            <div class="ed-drop" x-show="galeriaPreviews.length < {{ \App\Support\Galeria::MAX_FOTOS }}" style="margin-bottom:12px">
                                 <input type="file" multiple accept="image/*" @change="procesarImagenesGaleria($event)" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Cargar imágenes">
-                                <span>Cargar imágenes</span>
-                                <small><span x-text="4 - galeriaPreviews.length"></span> disponibles</small>
+                                <span>Toca para elegir tus fotos</span>
+                                <small><span x-text="{{ \App\Support\Galeria::MAX_FOTOS }} - galeriaPreviews.length"></span> disponibles</small>
                             </div>
                             <p class="dt-sub" style="font-size:12px;margin:0 0 10px" x-show="galeriaPreviews.length > 0">Escribe debajo de cada foto el nombre del producto o servicio; se verá en tu tarjeta.</p>
                             <div class="ed-gal" x-show="galeriaPreviews.length > 0">
@@ -229,35 +296,8 @@
                             </div>
                         </div>
 
-                        {{-- PASO 6: contacto y redes --}}
-                        <div x-show="paso === 6" x-cloak>
-                            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
-                                <div class="dt-inline"><span>Teléfono</span><input type="tel" x-model="telefono" placeholder="Teléfono / WhatsApp" aria-label="Teléfono"></div>
-                                <div class="dt-inline"><span>Correo</span><input type="email" x-model="correo" placeholder="Correo electrónico" aria-label="Correo"></div>
-                                <div class="dt-inline"><span>Dirección</span><input type="text" x-model="direccion" placeholder="Opcional" aria-label="Dirección"></div>
-                            </div>
-                            <div style="display:flex;justify-content:space-between;align-items:center"><span class="dt-label">Redes sociales</span><span class="dt-chip" x-text="`${redesSeleccionadas.length}/4`"></span></div>
-                            <div class="ed-redes" :class="redesSeleccionadas.length >= 4 ? 'lleno' : ''">
-                                <template x-for="red in opcionesRedes" :key="red.id">
-                                    <button @click="agregarRed(red)" x-show="!redesSeleccionadas.find(r => r.id === red.id)" class="ed-red">
-                                        <span x-html="red.svg"></span><span x-text="red.id === 'x' ? 'X' : red.nombre"></span>
-                                    </button>
-                                </template>
-                            </div>
-                            <p class="dt-sub" style="font-size:12px;margin:0 0 10px" x-show="redesSeleccionadas.length > 0">Escribe solo tu nombre de usuario (ej. carlos_123); el enlace se crea solo.</p>
-                            <div style="display:flex;flex-direction:column;gap:8px">
-                                <template x-for="(red, index) in redesSeleccionadas" :key="index">
-                                    <div class="dt-inline">
-                                        <span class="ed-ico-red" x-html="red.svg"></span>
-                                        <input type="text" x-model="red.usuario" :placeholder="'Tu usuario de ' + red.nombre" :aria-label="'Usuario de ' + red.nombre">
-                                        <button @click="quitarRed(index)" style="border:0;background:none;padding:0 12px;color:var(--danger);font-size:18px;cursor:pointer" aria-label="Quitar red">&times;</button>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-
-                        {{-- PASO 7: billeteras --}}
-                        <div x-show="paso === 7" x-cloak>
+                        {{-- PASO 5: cobros --}}
+                        <div x-show="paso === 5" x-cloak>
                             <span class="dt-label">¿Dónde cobras?</span>
                             <div class="ed-paises" role="radiogroup" aria-label="País de tus cobros">
                                 <template x-for="(nombrePais, codigo) in mercados" :key="codigo">
@@ -275,8 +315,8 @@
                             <p class="dt-sub" style="font-size:12px;margin:10px 0 0" x-text="pais === 'CO' ? 'Tus clientes verán el botón y podrán copiar tu número o tu llave para pagarte.' : 'Zelle se copia; Cash App y Venmo abren la app con tu usuario.'"></p>
                         </div>
 
-                        {{-- PASO 8: diseño --}}
-                        <div x-show="paso === 8" x-cloak>
+                        {{-- PASO 6: diseño y nombre interno del perfil --}}
+                        <div x-show="paso === 6" x-cloak>
                             <span class="dt-label">Temas listos</span>
                             <div class="dt-styles" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-bottom:22px">
                                 <template x-for="c in combos" :key="c.id">
@@ -351,37 +391,43 @@
                                     </button>
                                 </template>
                             </div>
+                            <div class="ed-campo">
+                                <label class="dt-label" for="ed-nperfil">Nombre de este perfil en tu panel</label>
+                                <p class="dt-sub" style="margin:0 0 12px;font-size:12.5px">Solo lo ves tú, para distinguir tus perfiles (ej. «Perfil ejecutivo», «Fin de semana»).</p>
+                                <input id="ed-nperfil" type="text" x-model="nombrePerfil" placeholder="Mi Tarjeta Principal" class="dt-input">
+                            </div>
                         </div>
 
-                        {{-- PASO 9: nombre del perfil --}}
-                        <div x-show="paso === 9" x-cloak>
-                            <label class="dt-label" for="ed-nperfil">Nombre de este perfil</label>
-                            <p class="dt-sub" style="margin:0 0 12px;font-size:12.5px">Solo lo ves tú en el panel (ej. «Perfil ejecutivo», «Fin de semana»).</p>
-                            <input id="ed-nperfil" type="text" x-model="nombrePerfil" placeholder="Mi Tarjeta Principal" class="dt-input">
-                        </div>
                     </div>
                 </div>
             </div>
 
-            {{-- Botones de navegación --}}
+            {{-- Botones de navegación: al editar se guarda desde cualquier sección; al crear basta el nombre --}}
             <footer class="ed-foot">
-                <button x-show="paso > (modoActual === 'editar' ? 2 : 1)" @click="paso--" class="dt-btn" style="height:40px">Atrás</button>
-                <span x-show="!(paso > (modoActual === 'editar' ? 2 : 1))"></span>
+                <button type="button" x-show="pasos.indexOf(paso) > 0" @click="irA(pasos[pasos.indexOf(paso) - 1])" class="dt-btn">Atrás</button>
+                <span x-show="pasos.indexOf(paso) === 0"></span>
                 <div style="display:flex;gap:8px">
-                    <button x-show="paso === 1 && modoActual === 'crear'" @click="avanzar(2)" :disabled="!nickValidado" class="dt-btn pri" style="height:40px">Continuar</button>
-                    <button x-show="paso >= 2 && paso < totalPasos" @click="avanzar(paso === 2 && tipoPerfil === 'empresa' ? 4 : paso + 1)" class="dt-btn pri" style="height:40px">Continuar</button>
-                    <button x-show="paso === totalPasos" @click="guardarPerfilCompleto" :disabled="guardando" class="dt-btn pri" style="height:40px">
-                        <span x-show="!guardando">Finalizar y guardar</span><span x-show="guardando">Guardando…</span>
-                    </button>
+                    <template x-if="modoActual === 'editar'">
+                        <button type="button" @click="guardarPerfilCompleto" :disabled="guardando || !sucio" class="dt-btn pri" x-text="guardando ? 'Guardando…' : (sucio ? 'Guardar cambios' : 'Todo guardado')"></button>
+                    </template>
+                    <template x-if="modoActual === 'crear' && paso >= 2 && paso < totalPasos">
+                        <button type="button" @click="guardarPerfilCompleto" :disabled="guardando || !nombre.trim()" class="dt-btn" title="Crea tu perfil con lo que llevas; lo demás lo completas después">Crear ya</button>
+                    </template>
+                    <template x-if="modoActual === 'crear' && paso < totalPasos">
+                        <button type="button" @click="irA(paso + 1)" :disabled="paso === 1 && !nickValidado" class="dt-btn pri">Continuar</button>
+                    </template>
+                    <template x-if="modoActual === 'crear' && paso === totalPasos">
+                        <button type="button" @click="guardarPerfilCompleto" :disabled="guardando" class="dt-btn pri" x-text="guardando ? 'Creando…' : 'Crear mi perfil'"></button>
+                    </template>
                 </div>
             </footer>
         </section>
 
         {{-- Vista previa del perfil público (mantiene el estilo propio del perfil) --}}
-        <section class="ed-preview" :class="modalPreviewMovil ? 'abierta' : ''" aria-label="Vista previa de tu tarjeta">
+        <section class="ed-preview" :class="{ abierta: modalPreviewMovil, 'ed-flota': paso === 6 }" aria-label="Vista previa de tu tarjeta">
             <span class="ed-preview-label">Vista previa</span>
             <button x-show="modalPreviewMovil" x-cloak @click="modalPreviewMovil = false" class="dt-btn ed-cerrar" aria-label="Cerrar vista previa">Volver al editor</button>
-            {{-- En el celular se ve en miniatura; al tocarla se amplía para seguir el progreso --}}
+            {{-- En el celular se abre con el botón de arriba; en Diseño queda además una miniatura para ver cada cambio al instante --}}
             <div class="ed-telefono" @click="if (!modalPreviewMovil && window.matchMedia('(max-width: 768px)').matches) modalPreviewMovil = true">
                 <div class="ed-notch"></div>
                 <div class="ed-pantalla">
@@ -411,24 +457,6 @@
         </div>
     </div>
 
-    <!-- MODAL GIGANTE DE ÉXITO -->
-    <div x-show="modalExitoAbierto" class="fixed inset-0 bg-black/98 z-[9999] flex items-center justify-center p-6 backdrop-blur-xl" style="display: none;">
-        <div class="w-full max-w-lg text-center flex flex-col items-center">
-            <div class="w-24 h-24 bg-green-500/20 rounded-full flex items-center justify-center mb-8 border-2 border-green-500 shadow-[0_0_50px_rgba(0,214,50,0.3)]">
-                <svg class="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-            </div>
-            <h1 class="text-4xl font-black text-white mb-4 tracking-tight" x-text="modoActual === 'editar' ? '¡Cambios Guardados!' : '¡Perfil Creado con Éxito!'"></h1>
-            <p class="text-gray-300 text-lg mb-2" x-show="modoActual === 'crear'">Tu identidad digital ya está guardada y lista.</p>
-            <p class="text-blue-400 font-bold mb-10 text-xl border border-blue-500/30 bg-blue-600/10 py-4 px-6 rounded-2xl inline-block shadow-lg" x-show="modoActual === 'crear'">
-                Paso final: Para activar tu tarjeta inteligente, simplemente acercala ahora a la parte superior de tu celular.
-            </p>
-            <p class="text-gray-400 mb-10 text-lg" x-show="modoActual === 'editar'">Tus actualizaciones ya se reflejan en tu perfil y tarjeta vinculada.</p>
-            <button @click="irAlDashboard" class="bg-white text-black font-black py-4 px-10 rounded-2xl transition-all shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-105">
-                Volver a Mis Perfiles
-            </button>
-        </div>
-    </div>
-
     <!-- Lightbox -->
     <div x-show="lightboxAbierto" x-transition.opacity class="fixed inset-0 bg-black/95 z-[9999] flex items-center justify-center p-4 backdrop-blur-md" style="display: none;" @click="lightboxAbierto = false">
         <button class="absolute top-4 right-4 text-white text-4xl font-light" @click="lightboxAbierto = false">&times;</button>
@@ -450,10 +478,13 @@
             return {
                 id_perfil_editar: null, 
                 modoActual: 'crear', 
-                paso: 1, totalPasos: 9,
+                paso: 1, totalPasos: 6, visto: 1,
                 alineacion: 'centro', plantilla: 'crystal', tipoPerfil: 'corporativo',
                 
-                nickname: '', nickValidado: false, nickError: '', 
+                nickname: '', nickValidado: false, nickError: '', sugerencias: [], nickT: null, nickN: 0,
+                // Segundo perfil: comparte el enlace del primero, así que no se pregunta el usuario
+                segundo: @json((bool) $maestro),
+                errores: {}, aviso: '', avisoT: null, bioAnterior: null, borradorRecuperado: false, guardado: '', saliendo: false,
                 nombre: '', profesion: '', bio: '',
                 telefono: '', correo: '', direccion: '', 
                 // País y medios de pago (config/pagos.php): Nequi y Llave Bre-B en CO; Zelle, Cash App y Venmo en US
@@ -468,12 +499,12 @@
 
                 fotoPreview: null, galeriaPreviews: [], toastError: '',
                 validandoNick: false, guardando: false, generandoIA: false, 
-                cropperModalAbierto: false, modalExitoAbierto: false, imgParaRecortar: '',
+                cropperModalAbierto: false, imgParaRecortar: '',
                 lightboxAbierto: false, imgActivaLightbox: '',
                 
                 modalPreviewMovil: false, tarjetaVinculada: false, 
                 
-                nombrePerfil: 'Mi Tarjeta Principal',
+                nombrePerfil: @js($maestro ? 'Mi segundo perfil' : 'Mi Tarjeta Principal'),
                 config: { tema_base: 'crystal', color_fondo: 'transparent', color_primario: '#3b82f6', alineacion: 'centro', forma_botones: 'rounded-2xl', layout_estructura: 'clasica' },
                 presets: { onyx: { tema_base: 'onyx', color_fondo: '#080808', color_primario: '#c8a96a', alineacion: 'centro', forma_botones: 'rounded-xl', layout_estructura: 'premium' }, medianoche: { tema_base: 'medianoche', color_fondo: '#060a14', color_primario: '#60a5fa', alineacion: 'centro', forma_botones: 'rounded-2xl', layout_estructura: 'premium' }, rose: { tema_base: 'rose', color_fondo: '#130b10', color_primario: '#e8a3b8', alineacion: 'centro', forma_botones: 'rounded-full', layout_estructura: 'boutique' }, esmeralda: { tema_base: 'esmeralda', color_fondo: '#05110d', color_primario: '#d4af37', alineacion: 'centro', forma_botones: 'rounded-xl', layout_estructura: 'premium' }, luxury: { tema_base: 'luxury', color_fondo: '#050505', color_primario: '#D4AF37', alineacion: 'centro', forma_botones: 'rounded-none', layout_estructura: 'clasica' }, sport: { tema_base: 'sport', color_fondo: '#000000', color_primario: '#ccff00', alineacion: 'izquierda', forma_botones: '-skew-x-12', layout_estructura: 'clasica' }, corporativo: { tema_base: 'corporativo', color_fondo: '#f8fafc', color_primario: '#0f172a', alineacion: 'izquierda', forma_botones: 'rounded-md', layout_estructura: 'clasica' }, crystal: { tema_base: 'crystal', color_fondo: 'transparent', color_primario: '#3b82f6', alineacion: 'centro', forma_botones: 'rounded-2xl', layout_estructura: 'clasica' }, minimalista: { tema_base: 'minimalista', color_fondo: '#ffffff', color_primario: '#000000', alineacion: 'centro', forma_botones: 'rounded-full', layout_estructura: 'clasica' }, matte: { tema_base: 'matte', color_fondo: '#09090b', color_primario: '#ff3b30', alineacion: 'centro', forma_botones: 'rounded-xl', layout_estructura: 'feria' } },
                 disenosEditor: [ { id: 'premium', nombre: 'Premium' }, { id: 'boutique', nombre: 'Boutique' }, { id: 'clasica', nombre: 'Clásico' }, { id: 'moderna', nombre: 'Moderno' }, { id: 'feria', nombre: 'Feria' }, { id: 'enlaces', nombre: 'Enlaces' }, { id: 'ejecutiva', nombre: 'Deportivo' } ],
@@ -514,19 +545,41 @@
                 ],
                 redesSeleccionadas: [],
 
-                titulos: {
-                    1: 'Tu Nombre Digital', 2: 'Identidad Visual', 3: 'Tu Especialidad',
-                    4: 'Biografía', 5: 'Portafolio Visual', 6: 'Información y Redes',
-                    7: 'Módulo de Pagos', 8: 'Diseño Personalizado', 9: 'Guardar Perfil'
-                },
+                titulos: { 1: 'Tu enlace', 2: 'Quién eres', 3: 'Contacto y redes', 4: 'Tus fotos', 5: 'Cobros', 6: 'Diseño' },
                 subtitulos: {
-                    1: 'Crea tu usuario único.', 2: 'Define tu estilo y sube tu foto de perfil.', 3: 'Añade tu cargo principal.',
-                    4: 'Describe brevemente lo que haces.', 5: 'Sube fotos para crear una cuadrícula visual.',
-                    6: 'Elige cómo prefieres que te contacten.', 7: 'Agiliza tus cobros rápidamente.',
-                    8: 'Mezcla la distribución y los colores a tu gusto.', 9: 'Bautiza tu configuración.'
+                    1: 'La dirección que abre tu tarjeta y que compartes con tus clientes.',
+                    2: 'Solo el nombre es obligatorio. Lo demás lo puedes completar después.',
+                    3: 'Cómo quieres que te escriban y dónde te siguen.',
+                    4: 'Muestra tu trabajo, tus productos o tu local.',
+                    5: 'Tus clientes te pagan desde tu perfil. Es opcional.',
+                    6: 'Elige un tema listo o arma el tuyo. Lo ves al instante en la vista previa.',
                 },
 
-                get progreso() { return Math.round((this.paso / this.totalPasos) * 100); },
+                // Secciones que se muestran: el usuario solo se elige al crear el primer perfil
+                get pasos() { return (this.modoActual === 'editar' || this.segundo) ? [2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6]; },
+                get progreso() { return Math.round(((this.pasos.indexOf(this.paso) + 1) / this.pasos.length) * 100); },
+                puedeIr(n) { return this.modoActual === 'editar' || n <= this.visto; },
+                irA(n) {
+                    if (n > this.paso && !this.revisarPaso(this.paso)) return;
+                    if (n === 2 && this.modoActual === 'crear' && !this.segundo && !this.nickValidado) return;
+                    this.toastError = '';
+                    this.borradorRecuperado = false;
+                    this.paso = n;
+                    this.visto = Math.max(this.visto, n);
+                    this.$nextTick(() => {
+                        document.querySelector('.ed-body').scrollTop = 0;
+                        document.querySelector('.ed-main').scrollTop = 0;
+                    });
+                },
+                // Mismas reglas del servidor (ProfileController), avisadas junto al campo y no al final
+                revisarPaso(n) {
+                    const e = {};
+                    if (n === 2 && !this.nombre.trim()) e.nombre = 'Escribe el nombre que verán tus clientes.';
+                    if (n === 3 && this.telefono && !/^[0-9 +()\-]+$/.test(this.telefono)) e.telefono = 'Usa solo números, espacios y los signos + ( ) -.';
+                    if (n === 3 && this.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.correo.trim())) e.correo = 'Revisa el correo: debe verse como nombre@correo.com.';
+                    this.errores = e;
+                    return Object.keys(e).length === 0;
+                },
 
                 // Datos de la vista previa: la misma plantilla que el perfil público (partials/perfil-publico)
                 get p() {
@@ -578,43 +631,101 @@
                         this.tarjetaVinculada = true;
                     @endif
 
+                    // La vista previa del celular se mide al mostrarse: oculta no tiene ancho y los textos largos quedarían cortados
+                    this.$watch('paso', n => this.$nextTick(() => document.querySelector(`.ed-step[data-paso="${n}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' })));
+                    ['modalPreviewMovil', 'paso'].forEach(dato => this.$watch(dato, () => this.$nextTick(() => dtAjustar(document.querySelector('.ed-pantalla')))));
+
                     // Perfil nuevo: el país sale de la zona horaria (o del idioma) del navegador
                     if (!this.porPais[this.pais]) this.pais = dtPaisDetectado(Object.keys(this.porPais));
 
                     // Solo se edita un perfil que llegó cargado; sin él siempre se crea (empezando por el usuario, paso 1)
                     if (this.modoActual === 'editar') {
+                        // ?step=N abre una sección; los enlaces viejos (8 = diseño, 9 = guardar) caen en Diseño
                         const pasoUrl = parseInt(urlParams.get('step'));
-                        // Magia: Si es edición, el usuario no pasa por el Paso 1
-                        this.paso = pasoUrl >= 2 && pasoUrl <= this.totalPasos ? pasoUrl : 2;
+                        this.paso = pasoUrl >= 2 ? Math.min(pasoUrl, this.totalPasos) : 2;
+                        this.guardado = this.estado;
+                        window.addEventListener('beforeunload', (e) => { if (this.sucio && !this.saliendo) e.preventDefault(); });
+                    } else {
+                        this.nombre = this.segundo ? @js($maestro?->nombre ?? '') : @js((string) Auth::user()->name);
+                        this.nickname = @js($sugerido ?? '');
+                        if (this.segundo) { this.paso = 2; this.visto = 2; }
+                        this.recuperarBorrador();
+                        if (this.nickname) this.validarNickname();
+                        this.$watch('estado', () => this.guardarBorrador());
                     }
                 },
 
-                async validarNickname() {
-                    if (this.nickname.trim() === '') { 
-                        this.nickError = "Debes ingresar un usuario para validar."; 
-                        return; 
-                    }
-                    this.validandoNick = true;
-                    this.nickError = '';
-                    try {
-                        this.nickname = this.nickname.toLowerCase().replace(/\s+/g, '');
-                        let res = await fetch('/perfil/validar-nickname?nickname=' + encodeURIComponent(this.nickname));
-                        let data = await res.json();
-                        if (data.disponible) {
-                            this.nickValidado = true; // Desbloquea botón Continuar
-                        } else {
-                            this.nickValidado = false;
-                            this.nickError = data.mensaje || "Lo sentimos, el usuario '" + this.nickname + "' ya está en uso.";
+                // Lo que se guarda, en texto: sirve para saber si hay cambios y para el borrador
+                get datos() {
+                    return { nickname: this.nickname, nombre: this.nombre, profesion: this.profesion, bio: this.bio, telefono: this.telefono, correo: this.correo, direccion: this.direccion,
+                             pais: this.pais, pagos: this.pagos, tipoPerfil: this.tipoPerfil, nombrePerfil: this.nombrePerfil, config: this.config,
+                             redesSeleccionadas: this.redesSeleccionadas, fotoPreview: this.fotoPreview, galeriaPreviews: this.galeriaPreviews };
+                },
+                get estado() { return JSON.stringify(this.datos); },
+                get sucio() { return this.guardado !== '' && this.estado !== this.guardado; },
+
+                // Borrador del perfil nuevo en este navegador (7 días): salir, recargar o una llamada no borran lo escrito
+                borradorT: null,
+                claveBorrador: 'dt_borrador_{{ Auth::id() }}',
+                guardarBorrador() {
+                    clearTimeout(this.borradorT);
+                    this.borradorT = setTimeout(() => {
+                        if (this.saliendo) return;
+                        const base = { fecha: Date.now(), paso: this.paso, visto: this.visto, segundo: this.segundo };
+                        try { localStorage.setItem(this.claveBorrador, JSON.stringify({ ...base, datos: this.datos })); }
+                        catch (e) {
+                            // Sin espacio para las fotos: al menos quedan los textos y el diseño
+                            try { localStorage.setItem(this.claveBorrador, JSON.stringify({ ...base, datos: { ...this.datos, fotoPreview: null, galeriaPreviews: [] } })); } catch (e2) {}
                         }
+                    }, 600);
+                },
+                recuperarBorrador() {
+                    try {
+                        const b = JSON.parse(localStorage.getItem(this.claveBorrador) || 'null');
+                        if (!b || b.segundo !== this.segundo || Date.now() - b.fecha > 7 * 864e5) return this.borrarBorrador();
+                        const d = b.datos;
+                        Object.keys(this.datos).forEach(k => { if (d[k] !== undefined && d[k] !== null) this[k] = d[k]; });
+                        if (this.segundo) this.nickname = @js($sugerido ?? '');
+                        this.plantilla = this.config.tema_base || 'crystal';
+                        this.alineacion = this.config.alineacion || 'centro';
+                        // El enlace se vuelve a revisar: alguien pudo tomarlo entre tanto
+                        this.paso = this.segundo ? Math.max(2, b.paso) : b.paso;
+                        this.visto = Math.max(b.visto || 1, this.paso);
+                        this.borradorRecuperado = true;
+                    } catch (e) { this.borrarBorrador(); }
+                },
+                borrarBorrador() { clearTimeout(this.borradorT); try { localStorage.removeItem(this.claveBorrador); } catch (e) {} },
+                empezarDeCero() { this.saliendo = true; this.borrarBorrador(); window.location.reload(); },
+
+                // Mientras se escribe: limpia lo que no sirve en un enlace y revisa si está libre
+                escribirNick() {
+                    this.nickname = this.nickname.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9._-]/g, '');
+                    this.nickValidado = false; this.nickError = ''; this.sugerencias = [];
+                    clearTimeout(this.nickT);
+                    this.nickN++;
+                    this.validandoNick = this.nickname.length > 0;
+                    if (this.nickname) this.nickT = setTimeout(() => this.validarNickname(), 450);
+                },
+                async validarNickname() {
+                    const turno = ++this.nickN;
+                    this.validandoNick = true;
+                    try {
+                        const res = await fetch('/perfil/validar-nickname?nickname=' + encodeURIComponent(this.nickname), { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        if (turno !== this.nickN) return; // llegó tarde: ya se está revisando otro
+                        this.nickValidado = data.disponible === true;
+                        this.nickError = data.disponible ? '' : (data.mensaje || 'No pudimos revisar ese usuario. Inténtalo de nuevo.');
+                        this.sugerencias = data.sugerencias || [];
                     } catch (e) {
-                        this.nickError = "Error al validar el enlace.";
+                        if (turno === this.nickN) this.nickError = 'No pudimos revisar el enlace. Mira tu conexión y vuelve a escribirlo.';
                     }
-                    this.validandoNick = false;
+                    if (turno === this.nickN) this.validandoNick = false;
+                    if (!this.nickValidado && this.paso > 1 && !this.segundo && this.nickError) this.paso = 1;
                 },
 
                 async mejorarConIA() {
                     if (!this.profesion && !this.bio) { 
-                        this.toastError = "Escribe al menos tu profesión en el paso anterior para que la IA sepa qué redactar."; 
+                        this.toastError = "Escribe tu profesión o unas palabras sobre lo que haces para que la IA sepa qué redactar."; 
                         return; 
                     }
                     this.generandoIA = true;
@@ -629,7 +740,8 @@
                         });
                         let data = await response.json();
                         if (data.status === 'success') { 
-                            this.bio = data.bio; 
+                            this.bioAnterior = this.bio;
+                            this.bio = data.bio;
                         } else { 
                             this.toastError = data.message || "La IA no pudo responder, intenta de nuevo."; 
                         }
@@ -637,11 +749,6 @@
                         this.toastError = "Error conectando con el motor de IA."; 
                     }
                     this.generandoIA = false;
-                },
-
-                avanzar(siguientePaso) {
-                    this.toastError = '';
-                    this.paso = siguientePaso;
                 },
 
                 agregarRed(red) { 
@@ -696,10 +803,10 @@
                 async procesarImagenesGaleria(event) {
                     const archivos = Array.from(event.target.files || []);
                     event.target.value = '';
-                    for (const archivo of archivos.slice(0, 4 - this.galeriaPreviews.length)) {
+                    for (const archivo of archivos.slice(0, Math.max(0, {{ \App\Support\Galeria::MAX_FOTOS }} - this.galeriaPreviews.length))) {
                         try {
                             const img = await dtReducirImagen(archivo);
-                            if (this.galeriaPreviews.length < 4) this.galeriaPreviews.push({ url: img, titulo: '' });
+                            if (this.galeriaPreviews.length < {{ \App\Support\Galeria::MAX_FOTOS }}) this.galeriaPreviews.push({ url: img, titulo: '' });
                         } catch (e) {
                             this.toastError = 'No pudimos leer una de las imágenes. Prueba con otra foto (JPG o PNG).';
                         }
@@ -711,18 +818,18 @@
                 },
 
                 async guardarPerfilCompleto() {
-                    if(this.modoActual === 'crear' && (!this.nombre || !this.nickname)) {
-                        this.toastError = "Por favor, vuelve al inicio y llena tu Nombre y Usuario.";
-                        return;
-                    }
-                    if (this.modoActual === 'editar' && !this.nombre) {
-                        this.toastError = "El nombre es obligatorio.";
-                        return;
+                    // Lleva a la sección donde falta algo, con el aviso junto al campo
+                    if (this.modoActual === 'crear' && !this.nickValidado && !this.segundo) { this.paso = 1; return; }
+                    for (const n of [2, 3]) {
+                        if (!this.revisarPaso(n)) { this.paso = n; return; }
                     }
 
                     this.guardando = true;
-                    // La Forja: la unidad DT-9 ensambla el perfil mientras el servidor lo guarda
-                    const forja = window.Forja;
+                    this.toastError = '';
+                    const enviado = this.estado;
+                    const crear = this.modoActual === 'crear';
+                    // La Forja: la unidad DT-9 ensambla el perfil nuevo mientras el servidor lo guarda. Al editar basta un aviso y se sigue en la misma sección
+                    const forja = crear ? window.Forja : null;
                     forja?.iniciar({ inicial: this.nombre || this.nickname, color: this.config.color_primario, modo: this.modoActual });
 
                     let formData = new FormData();
@@ -762,21 +869,28 @@
                             : await respuesta.json();
                         
                         if(resultado.status === 'success') {
-                            // "Ver mi perfil" abre el link maestro de la cuenta (muestra el perfil activo)
-                            forja ? forja.terminar({ ok: true, nickname: resultado.nickname || this.nickname.toLowerCase().replace(/\s+/g, '') }) : (this.modalExitoAbierto = true);
+                            this.borrarBorrador();
+                            this.guardado = enviado;
+                            if (crear) {
+                                this.saliendo = true;
+                                // "Ver mi perfil" abre el link maestro de la cuenta (muestra el perfil activo)
+                                forja?.terminar({ ok: true, nickname: resultado.nickname, tarjeta: resultado.tarjeta === true, segundo: this.segundo });
+                            } else {
+                                this.aviso = 'Cambios guardados';
+                                clearTimeout(this.avisoT);
+                                this.avisoT = setTimeout(() => this.aviso = '', 5000);
+                            }
                         } else {
                             this.toastError = resultado.message || "Error al procesar los datos.";
                             forja?.terminar({ ok: false, mensaje: this.toastError });
+                            // Si justo alguien tomó ese usuario, vuelve al paso 1 con sugerencias libres
+                            if (crear && !this.segundo) this.validarNickname();
                         }
                     } catch (error) {
                         this.toastError = 'Error de conexión con el servidor.';
                         forja?.terminar({ ok: false, mensaje: this.toastError });
                     }
                     this.guardando = false;
-                },
-
-                irAlDashboard() { 
-                    window.location.href = '/dashboard/perfiles'; 
                 }
             }
         }

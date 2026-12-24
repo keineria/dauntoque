@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\PostTooLargeException;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -34,4 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? response()->json(['status' => 'error', 'message' => $mensaje], 413)
                 : back()->with('error', $mensaje);
         });
+
+        // Muchos códigos seguidos en el segundo paso del ingreso: aviso en la misma pantalla, no una página de error en inglés
+        $exceptions->render(fn (ThrottleRequestsException $e, Request $request) => $request->is('dos-pasos') && ! $request->expectsJson()
+            ? redirect('/dos-pasos')->withErrors(['codigo' => 'Demasiados intentos seguidos. Espera un minuto y escribe el código que muestre tu app en ese momento.'])
+            : null);
     })->create();

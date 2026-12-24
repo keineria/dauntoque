@@ -27,6 +27,7 @@ class AppsController extends Controller
                 'abrir' => '/dashboard/agenda',
                 'activar' => '/dashboard/agenda/activar',
                 'app' => $activas->get('agenda'),
+                'pendiente' => Agenda::estado($userId) === 'pendiente' ? 'Falta crear un servicio y tu horario.' : null,
             ],
             [
                 'clave' => 'calificame',
@@ -75,6 +76,13 @@ class AppsController extends Controller
             ],
         ];
 
-        return view('dashboard.apps', ['apps' => $apps]);
+        // Primero las que ya usa, después las que puede activar y al final las que vienen
+        $apps = collect($apps);
+
+        return view('dashboard.apps', ['grupos' => [
+            'Tus apps' => $apps->filter(fn ($a) => ! empty($a['app'])),
+            'Para activar' => $apps->filter(fn ($a) => empty($a['app']) && empty($a['proximamente'])),
+            'Próximamente' => $apps->filter(fn ($a) => ! empty($a['proximamente'])),
+        ]]);
     }
 }

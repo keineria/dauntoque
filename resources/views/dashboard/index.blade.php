@@ -9,7 +9,7 @@
     <div class="dt-head">
         <div>
             <h1 class="dt-h1">Inicio</h1>
-            <p class="dt-sub">Resumen de tu tarjeta digital.</p>
+            <p class="dt-sub">{{ $publico ? 'Tu perfil, tus números y tu tarjeta en un solo lugar.' : 'En tres pasos tienes tu tarjeta funcionando.' }}</p>
         </div>
         @if($publico)
             <a href="/dashboard/perfiles" class="dt-btn">Ver mis perfiles</a>
@@ -20,119 +20,103 @@
         <div class="dt-panel" role="status" style="margin-bottom:18px">Recibimos tu pago. Cuando Bold lo confirme, tu nuevo año aparece aquí (puede tardar unos minutos).</div>
     @endif
 
-    {{-- Activar la tarjeta con el código del correo de compra (sirve desde un computador) --}}
-    @if(!$publico || !$publico['tieneChip'])
-        <section class="dt-panel" style="margin-bottom:18px">
-            <div class="dt-panel-h"><h2>Activa tu tarjeta</h2></div>
-            @if(!$publico && session('nfc_pendiente'))
-                <p style="margin:0 0 12px">Tu tarjeta está lista para enlazarse. Crea tu perfil y queda activa.</p>
-                <a href="/editor" class="dt-btn pri" style="justify-self:start">Crear mi perfil</a>
-            @else
-                <p class="dt-sub" style="margin:0 0 12px">Acerca la tarjeta a tu celular o escribe el código de activación que te llegó en el correo de tu compra.</p>
-                <form method="POST" action="/tarjeta/activar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start">
-                    @csrf
-                    <div style="flex:1;min-width:200px;max-width:320px">
-                        <label class="dt-label" for="activar-codigo" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Código de activación</label>
-                        <input id="activar-codigo" name="codigo" type="text" value="{{ old('codigo') }}" maxlength="200" required autocomplete="off" autocapitalize="none" spellcheck="false"
-                               placeholder="Ej.: k7mq-2xpa" class="dt-input" style="font-family:ui-monospace,Consolas,monospace" @error('codigo') aria-invalid="true" aria-describedby="activar-error" @enderror>
-                        @error('codigo')<p id="activar-error" style="margin:6px 0 0;color:var(--bad-t);font-size:13px">{{ $message }}</p>@enderror
-                    </div>
-                    <button type="submit" class="dt-btn pri">Activar</button>
-                </form>
-            @endif
-        </section>
-    @endif
+    <style>
+        .in-bienvenida { display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr); gap:28px; align-items:center; padding:30px; margin-bottom:18px; }
+        .in-bienvenida h2 { margin:12px 0 4px; font-size:24px; font-weight:900; letter-spacing:-.025em; }
+        .in-bienvenida .dt-btn { margin-top:20px; }
+        .in-bienvenida ol { margin:0; padding:0; list-style:none; display:grid; gap:14px; }
+        .in-bienvenida li { display:flex; gap:12px; align-items:center; color:var(--muted); }
+        .in-bienvenida li.on { color:var(--text); }
+        .in-bienvenida small, .in-pasos small { display:block; color:var(--muted); font-size:12.5px; }
+        .in-bienvenida i, .in-pasos i { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:13px; font-weight:800; border:1.5px solid var(--border); }
+        .in-bienvenida .on i { background:var(--pri-bg); border-color:var(--pri-line); color:var(--on-pri); }
+        .in-pasos { margin-bottom:18px; }
+        .in-barra { height:6px; border-radius:9px; background:var(--soft-2); overflow:hidden; }
+        .in-barra span { display:block; height:100%; border-radius:9px; background:var(--ok-t); }
+        .in-pasos ul { margin:12px -8px -8px; padding:0; list-style:none; }
+        .in-pasos li > * { display:flex; align-items:center; gap:12px; padding:9px 8px; border-radius:12px; color:var(--text); text-decoration:none; }
+        .in-pasos li a:hover { background:var(--hover); }
+        .in-pasos li span { flex:1; min-width:0; }
+        .in-pasos .listo b { color:var(--muted); font-weight:600; }
+        .in-pasos .listo i { background:rgba(34,197,94,.14); border-color:transparent; color:var(--ok-t); }
+        @media (max-width: 760px) { .in-bienvenida { grid-template-columns:1fr; padding:22px; } .in-bienvenida .dt-btn { width:100%; } }
+    </style>
+    <script>
+        // Lista "Deja tu perfil listo": se puede ocultar en este navegador
+        function dtPasos(clave) {
+            let ver = true;
+            try { ver = localStorage.getItem(clave) !== 'oculto'; } catch (e) {}
+            return { ver, ocultar() { this.ver = false; try { localStorage.setItem(clave, 'oculto'); } catch (e) {} } };
+        }
+        // Menú de compartir del celular; en el computador copia el enlace (devuelve true si lo copió)
+        async function dtCompartir(url) {
+            if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ url }); } catch (e) {} return false; }
+            try { await navigator.clipboard.writeText(url); return true; } catch (e) { window.prompt('Copia tu enlace:', url); return false; }
+        }
+    </script>
 
-    {{-- Servicio de cada tarjeta: 365 días desde que se activó el chip (config/servicio.php) --}}
-    @foreach($tarjetas as $t)
-        @php
-            $estilo = [
-                'activo' => ['color' => '#22c55e', 'chip' => 'up', 'texto' => 'Activo'],
-                'pronto' => ['color' => '#f59e0b', 'chip' => '', 'texto' => 'Renueva pronto'],
-                'gracia' => ['color' => '#ef4444', 'chip' => 'down', 'texto' => 'Vencido · en gracia'],
-                'pausa' => ['color' => '#ef4444', 'chip' => 'down', 'texto' => 'Vencido'],
-            ][$t['estado']];
-            $mensaje = match ($t['estado']) {
-                'activo' => 'Tu servicio está activo. Te avisaremos ' . config('servicio.aviso_dias') . ' días antes del vencimiento.',
-                'pronto' => 'Te quedan ' . $t['diasRestantes'] . ' ' . ($t['diasRestantes'] === 1 ? 'día' : 'días') . '. Renueva para que tu perfil siga sin pausas.',
-                'gracia' => 'Tu año de servicio terminó. Renueva en los próximos ' . $t['diasGracia'] . ' ' . ($t['diasGracia'] === 1 ? 'día' : 'días') . '.',
-                'pausa' => 'Tu año de servicio terminó. Renueva para seguir usando tu tarjeta.',
-            };
-            $circ = 2 * M_PI * 52;
-        @endphp
-        <section class="dt-panel" style="margin-bottom:18px">
-            <div class="dt-panel-h">
-                <h2>Servicio de tu tarjeta</h2>
-                <span class="dt-chip {{ $estilo['chip'] }}" @if($t['estado'] === 'pronto') style="background:rgba(245,158,11,.14);color:var(--warn-t)" @endif>{{ $estilo['texto'] }}</span>
-            </div>
-            <div class="dt-servicio">
-                <div style="position:relative;width:132px;height:132px;flex:none">
-                    <svg width="132" height="132" viewBox="0 0 132 132" style="transform:rotate(-90deg)" aria-hidden="true">
-                        <circle cx="66" cy="66" r="52" fill="none" stroke-width="11" style="stroke:var(--soft-2)"/>
-                        <circle cx="66" cy="66" r="52" fill="none" stroke="{{ $estilo['color'] }}" stroke-width="11" stroke-linecap="round"
-                                stroke-dasharray="{{ round($circ, 1) }}" stroke-dashoffset="{{ round($circ * (1 - $t['porcentaje'] / 100), 1) }}"/>
-                    </svg>
-                    <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center">
-                        <b style="font-size:34px;line-height:1;font-variant-numeric:tabular-nums">{{ $t['diasRestantes'] }}</b>
-                        <span class="dt-sub" style="font-size:11px;text-transform:uppercase;letter-spacing:.08em">{{ $t['diasRestantes'] === 1 ? 'día' : 'días' }}</span>
-                    </div>
-                </div>
-                <div style="min-width:0;display:grid;gap:10px">
-                    <p style="margin:0">{{ $mensaje }}</p>
-                    <dl style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px">
-                        <dt class="dt-sub">Activada</dt><dd style="margin:0">{{ $t['activadaEn']->translatedFormat('j M Y') }}</dd>
-                        <dt class="dt-sub">Vence</dt><dd style="margin:0">{{ $t['venceEn']->translatedFormat('j M Y') }}</dd>
-                        @if($precioRenovacion)
-                            <dt class="dt-sub">Renovación</dt><dd style="margin:0">{{ $precioRenovacion }} / año</dd>
-                        @endif
-                        <dt class="dt-sub">Chip</dt><dd style="margin:0;font-family:ui-monospace,Consolas,monospace">···{{ \Illuminate\Support\Str::substr($t['uid'], -6) }}</dd>
-                    </dl>
-                    @if($t['estado'] !== 'activo')
-                        @if($pagosEnLinea)
-                            <form method="POST" action="/renovar/{{ $t['id'] }}" style="margin:0">
-                                @csrf
-                                <button type="submit" class="dt-btn pri">Renovar ahora{{ $precioRenovacion ? ' · ' . $precioRenovacion : '' }}</button>
-                            </form>
-                        @elseif($whatsappRenovar)
-                            <a href="https://wa.me/{{ $whatsappRenovar }}?text={{ rawurlencode('Hola, quiero renovar el servicio de mi tarjeta DaUnToque (chip ···' . \Illuminate\Support\Str::substr($t['uid'], -6) . ')') }}"
-                               target="_blank" rel="noopener" class="dt-btn pri" style="justify-self:start">Renovar por WhatsApp</a>
-                        @endif
-                    @endif
-                </div>
-            </div>
-        </section>
-    @endforeach
-    @if($tarjetas)
-        <style>.dt-servicio{display:flex;gap:22px;align-items:center}@media (max-width:480px){.dt-servicio{flex-direction:column;align-items:flex-start}}</style>
-    @endif
+    @include('dashboard.partials.servicio', ['tarjetasServicio' => array_filter($tarjetas, fn ($t) => $t['estado'] !== 'activo')])
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px">
-        <div class="dt-stat">
-            <div class="ic" style="background:rgba(59,130,246,.18);color:var(--link)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
-            <b>{{ $fmt($stats['vistas']) }}</b><span>Vistas de perfil</span>
-        </div>
-        <div class="dt-stat">
-            <div class="ic" style="background:rgba(139,92,246,.18);color:#a78bfa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
-            <b>{{ $fmt($stats['vcf']) }}</b><span>Contactos guardados</span>
-        </div>
-        <div class="dt-stat">
-            <div class="ic" style="background:rgba(37,211,102,.16);color:var(--ok-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 21l2.2-5.3A8.4 8.4 0 1 1 21 11.5z"/></svg></div>
-            <b>{{ $fmt($stats['whatsapp']) }}</b><span>Chats de WhatsApp</span>
-        </div>
-        <div class="dt-stat">
-            <div class="ic" style="background:rgba(168,85,247,.18);color:#c084fc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg></div>
-            <b>{{ $fmt($stats['pagos']) }}</b><span>Clics en pagos</span>
-        </div>
-    </div>
-
+    {{-- Cuenta nueva: una sola tarea clara y qué viene después --}}
     @if(!$publico)
-        <section class="dt-panel" style="text-align:center;padding:48px 20px">
-            <h2 style="margin:0 0 6px;font-size:18px">Aún no tienes un perfil digital</h2>
-            <p class="dt-sub" style="max-width:440px;margin:0 auto 20px">Crea tu identidad en pocos pasos y prepárate para enlazar tu tarjeta física inteligente.</p>
-            <a href="/editor" class="dt-btn pri" style="height:40px;padding:0 20px">Crear mi perfil</a>
+        <section class="dt-panel in-bienvenida">
+            <div>
+                <span class="dt-chip up">Paso 1 de 3</span>
+                <h2>Crea tu perfil digital</h2>
+                <p class="dt-sub">{{ session('nfc_pendiente') ? 'Tu tarjeta está lista para enlazarse. Crea tu perfil y queda activa.' : 'Es lo que ven tus clientes al tocar tu tarjeta. Con tu nombre ya puedes empezar; lo demás lo completas cuando quieras.' }}</p>
+                <a href="/editor" class="dt-btn pri" style="height:46px;padding:0 24px">Crear mi perfil</a>
+            </div>
+            <ol>
+                <li class="on"><i>1</i><span><b>Crea tu perfil</b><small>Tu foto, tus datos y tu diseño.</small></span></li>
+                <li><i>{{ session('nfc_pendiente') ? '✓' : '2' }}</i><span><b>Activa tu tarjeta</b><small>{{ session('nfc_pendiente') ? 'Lista para enlazarse.' : 'Acércala a tu celular o escribe tu código.' }}</small></span></li>
+                <li><i>3</i><span><b>Compártelo</b><small>Con un toque, con tu enlace o con tu QR.</small></span></li>
+            </ol>
         </section>
-    @else
-        <section class="dt-panel" x-data="{ p: @js($publico) }">
+    @elseif(collect($pasos)->contains('listo', false))
+        @php $hechos = collect($pasos)->where('listo', true)->count(); $clave = 'dt_pasos_' . Auth::id(); @endphp
+        <section class="dt-panel in-pasos" x-data="dtPasos('{{ $clave }}')" x-show="ver" aria-labelledby="h-pasos">
+            <div class="dt-panel-h" style="margin-bottom:12px">
+                <h2 id="h-pasos">Deja tu perfil listo</h2>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <span class="dt-sub" style="margin:0;font-weight:700">{{ $hechos }} de {{ count($pasos) }}</span>
+                    <button type="button" class="dt-ico" style="width:34px;height:34px" @click="ocultar()" aria-label="Ocultar esta lista" title="Ocultar esta lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+            </div>
+            <div class="in-barra" role="progressbar" aria-valuemin="0" aria-valuemax="{{ count($pasos) }}" aria-valuenow="{{ $hechos }}" aria-label="Avance de tu perfil"><span style="width:{{ round($hechos * 100 / count($pasos)) }}%"></span></div>
+            <ul>
+                @foreach($pasos as $paso)
+                    <li class="{{ $paso['listo'] ? 'listo' : '' }}">
+                        @if($paso['listo'])
+                            <div><i aria-hidden="true">✓</i><span><b>{{ $paso['titulo'] }}</b></span></div>
+                        @else
+                            <a href="{{ $paso['enlace'] }}"><i aria-hidden="true">{{ $loop->iteration }}</i><span><b>{{ $paso['titulo'] }}</b><small>{{ $paso['detalle'] }}</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- Activar la tarjeta con el código del correo de compra (sirve desde un computador) --}}
+    @if(!($publico['tieneChip'] ?? false) && !(!$publico && session('nfc_pendiente')))
+        <section class="dt-panel" id="activar" style="margin-bottom:18px;scroll-margin-top:14px">
+            <div class="dt-panel-h"><h2>Activa tu tarjeta</h2></div>
+            <p class="dt-sub" style="margin:0 0 12px">Acerca la tarjeta a tu celular o escribe el código de activación que te llegó en el correo de tu compra.</p>
+            <form method="POST" action="/tarjeta/activar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start">
+                @csrf
+                <div style="flex:1;min-width:200px;max-width:320px">
+                    <label class="dt-label" for="activar-codigo" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Código de activación</label>
+                    <input id="activar-codigo" name="codigo" type="text" value="{{ old('codigo') }}" maxlength="200" required autocomplete="off" autocapitalize="none" spellcheck="false"
+                           placeholder="Ej.: k7mq-2xpa" class="dt-input" style="font-family:ui-monospace,Consolas,monospace" @error('codigo') aria-invalid="true" aria-describedby="activar-error" @enderror>
+                    @error('codigo')<p id="activar-error" style="margin:6px 0 0;color:var(--bad-t);font-size:13px">{{ $message }}</p>@enderror
+                </div>
+                <button type="submit" class="dt-btn pri">Activar</button>
+            </form>
+        </section>
+    @endif
+
+    @if($publico)
+        <section class="dt-panel" style="margin-bottom:18px" x-data="{ p: @js($publico) }">
             <div class="dt-panel-h">
                 <h2>Perfil que se ve en público</h2>
                 <span class="dt-chip {{ $publico['tieneChip'] ? 'up' : '' }}">{{ $publico['tieneChip'] ? 'Vinculado a tu tarjeta NFC' : 'Sin tarjeta NFC vinculada' }}</span>
@@ -144,17 +128,42 @@
                     <p class="dt-sub" style="margin:2px 0 14px">{{ $publico['nombrePerfil'] }}</p>
                     <p style="margin:0 0 16px;font-family:ui-monospace,Consolas,monospace;font-size:13px;overflow-wrap:anywhere">{{ \App\Models\Profile::prefijoPublico() }}{{ $publico['nickname'] }}</p>
                     <div style="display:flex;flex-wrap:wrap;gap:8px">
-                        <a href="/{{ $publico['nickname'] }}" target="_blank" class="dt-btn">Ver perfil público</a>
                         <a href="/editor?id={{ $publico['id'] }}" class="dt-btn pri">Editar perfil</a>
+                        <a href="/{{ $publico['nickname'] }}" target="_blank" class="dt-btn">Ver perfil público</a>
+                        <button type="button" class="dt-btn" x-data="{ hecho: false }" x-text="hecho ? 'Enlace copiado ✓' : 'Compartir'"
+                                @click="dtCompartir(@js(\App\Models\Profile::urlPublica($publico['nickname']))).then((copiado) => { hecho = copiado; setTimeout(() => hecho = false, 2200) })">Compartir</button>
                     </div>
                 </div>
             </div>
         </section>
         <style>@media (max-width:640px){ .dt-inicio { grid-template-columns:1fr !important; } }</style>
+    @endif
 
+    @if($publico)
+    <div class="dt-stats">
+        <div class="dt-stat">
+            <div class="ic" style="background:rgba(59,130,246,.18);color:var(--link)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            <b>{{ $fmt($stats['vistas']) }}</b><span>Vistas de perfil</span>
+        </div>
+        <div class="dt-stat">
+            <div class="ic" style="background:rgba(139,92,246,.18);color:color-mix(in srgb, #8b5cf6 75%, var(--text))"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
+            <b>{{ $fmt($stats['vcf']) }}</b><span>Contactos guardados</span>
+        </div>
+        <div class="dt-stat">
+            <div class="ic" style="background:rgba(37,211,102,.16);color:var(--ok-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 21l2.2-5.3A8.4 8.4 0 1 1 21 11.5z"/></svg></div>
+            <b>{{ $fmt($stats['whatsapp']) }}</b><span>Chats de WhatsApp</span>
+        </div>
+        <div class="dt-stat">
+            <div class="ic" style="background:rgba(168,85,247,.18);color:color-mix(in srgb, #a855f7 75%, var(--text))"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg></div>
+            <b>{{ $fmt($stats['pagos']) }}</b><span>Clics en pagos</span>
+        </div>
+    </div>
+    @endif
+
+    @if($publico)
         {{-- QR al mismo enlace que abre la tarjeta: sirve a quien no tiene NFC activo en el celular --}}
         @php($enlaceQr = \App\Models\Profile::urlPublica($publico['nickname']))
-        <section class="dt-panel" style="margin-top:18px">
+        <section class="dt-panel" style="margin-bottom:18px">
             <div class="dt-panel-h"><h2>Tu código QR</h2></div>
             <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center">
                 <x-qr :url="$enlaceQr" :nombre="'qr-' . $publico['nickname']" />
@@ -165,6 +174,8 @@
             </div>
         </section>
     @endif
+
+    @include('dashboard.partials.servicio', ['tarjetasServicio' => array_filter($tarjetas, fn ($t) => $t['estado'] === 'activo')])
 
     {{-- Celebración al vincular una tarjeta NFC por primera vez --}}
     @if(session('nfc_success'))

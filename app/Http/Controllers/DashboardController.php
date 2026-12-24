@@ -9,6 +9,7 @@ use App\Support\Galeria;
 use App\Support\ImageStore;
 use App\Support\MediosPago;
 use App\Support\Precios;
+use App\Support\PrimerosPasos;
 use App\Support\RedesSociales;
 use App\Support\Tipografias;
 use Illuminate\Http\Request;
@@ -16,11 +17,11 @@ use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    private function cargarDatos()
+    private function cargarDatos(?int $perfilId = null)
     {
         $usuario = Auth::user();
-        // El perfil activo (el que se ve en público): es el que edita Configuración
-        $perfil = Profile::activoDe($usuario->id);
+        // El perfil activo (el que se ve en público), salvo que Configuración pida otro de la misma cuenta
+        $perfil = ($perfilId ? Profile::where('user_id', $usuario->id)->find($perfilId) : null) ?? Profile::activoDe($usuario->id);
 
         if (!$perfil) {
             $perfil = new Profile();
@@ -109,17 +110,21 @@ class DashboardController extends Controller
 
     public function index()
     {
-        if (ActivarTarjetaController::enlazarPendiente(Auth::id())) {
+        $enlazada = ActivarTarjetaController::enlazarPendiente(Auth::id());
+        // nfc_celebrar: la tarjeta se enlazó al guardar el perfil en el editor
+        if (session()->pull('nfc_celebrar') || $enlazada) {
             session()->now('nfc_success', true);
         }
+        $activo = Profile::activoDe(Auth::id());
 
         return view('dashboard.index', $this->cargarDatos() + [
+            'pasos' => $activo ? PrimerosPasos::de($activo, filled($activo->nfc_uid)) : [],
             'stats' => AnaliticasController::resumen(Auth::id()),
             'fichas' => $this->fichasPerfiles(Auth::id()),
             'tarjetas' => $this->tarjetas(Auth::id()),
-            'whatsappRenovar' => $this->whatsappVentas(Profile::activoDe(Auth::id())?->pais),
+            'whatsappRenovar' => $this->whatsappVentas($activo?->pais),
             'pagosEnLinea' => \App\Services\Bold::configurado(),
-            'precioRenovacion' => Precios::renovacion(Profile::activoDe(Auth::id())?->pais, Auth::user()),
+            'precioRenovacion' => Precios::renovacion($activo?->pais, Auth::user()),
         ]);
     }
 
@@ -134,13 +139,16 @@ class DashboardController extends Controller
     {
         return view('dashboard.analiticas', $this->cargarDatos() + ['stats' => AnaliticasController::resumen(Auth::id())]);
     }
-    public function configuracion()
+    public function configuracion(Request $request)
     {
         // Sin perfil no hay qué editar: primero se crea en el editor (con su usuario)
         if (!Profile::where('user_id', Auth::id())->exists()) {
             return redirect('/dashboard')->with('status', 'Primero crea tu perfil; después podrás editar sus datos aquí.');
         }
 
-        return view('dashboard.configuracion', $this->cargarDatos() + ['mercados' => Market::opciones()]);
+        return view('dashboard.configuracion', $this->cargarDatos($request->integer('perfil')) + [
+            'mercados' => Market::opciones(),
+            'fichas' => $this->fichasPerfiles(Auth::id()),
+        ]);
     }
 }

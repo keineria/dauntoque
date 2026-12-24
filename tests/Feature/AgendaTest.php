@@ -353,7 +353,7 @@ class AgendaTest extends TestCase
             ->assertSee('Ver apps')->assertDontSee('<div class="dt-small">Apps activas</div>', false);
 
         $this->actingAs($nuevo)->post('/dashboard/agenda/activar');
-        $this->actingAs($nuevo)->get('/dashboard/apps')->assertOk()->assertSee('<div class="dt-small">Apps activas</div>', false)->assertSee('Abrir');
+        $this->actingAs($nuevo)->get('/dashboard/apps')->assertOk()->assertSee('<div class="dt-small">Apps activas</div>', false)->assertSee('Terminar de configurar');
     }
 
     public function test_el_dueno_escribe_su_politica_de_cancelacion(): void

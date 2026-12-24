@@ -6,6 +6,9 @@ class Galeria
 {
     public const MAX_TITULO = 60;
 
+    /** Fotos por perfil: el mismo límite en el editor, en Datos del perfil y al guardar. */
+    public const MAX_FOTOS = 6;
+
     /**
      * Lleva la galería guardada a [{url, titulo}]. Las galerías viejas guardaban solo la ruta
      * de cada imagen (sin título); se leen igual.
@@ -40,7 +43,7 @@ class Galeria
         $rutasActuales = array_column(self::normalizar($actual), 'url');
         $limpia = [];
 
-        foreach (self::normalizar($enviada) as $item) {
+        foreach (array_slice(self::normalizar($enviada), 0, max(self::MAX_FOTOS, count($rutasActuales))) as $item) {
             if (str_starts_with($item['url'], 'data:image')) {
                 $item['url'] = ImageStore::guardarDataUrl($item['url'], 'galeria');
             } elseif (! in_array($item['url'], $rutasActuales, true) && ! ImageStore::esPropia($item['url'])) {

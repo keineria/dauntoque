@@ -134,6 +134,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/apariencia', 'guardarTema')->middleware('throttle:60,1');
         Route::post('/clave', 'cambiarClave')->middleware('throttle:10,1');
         Route::post('/dos-pasos', 'iniciarDosPasos');
+        Route::post('/dos-pasos/recordar', 'recordarDosPasos')->middleware('throttle:20,1');
         Route::post('/dos-pasos/confirmar', 'confirmarDosPasos')->middleware('throttle:10,1');
         Route::post('/dos-pasos/desactivar', 'desactivarDosPasos')->middleware('throttle:10,1');
         Route::post('/dos-pasos/codigos', 'nuevosCodigos')->middleware('throttle:10,1');
