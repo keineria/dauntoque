@@ -23,12 +23,14 @@ class Cobros
         return MediosPago::pais($pais) === 'US' ? 'paypal' : 'bold';
     }
 
-    /** ¿Este usuario puede pagar en línea? Si no, las vistas ofrecen WhatsApp. */
+    /** ¿Este usuario puede pagar en línea? Si no, las vistas ofrecen WhatsApp. Con la pasarela en pruebas solo la ve un administrador. */
     public static function disponible(?string $pais, User $usuario): bool
     {
-        return self::pasarela($pais) === 'paypal'
-            ? PayPal::configurado() && (! PayPal::enPruebas() || $usuario->esAdmin())
-            : Bold::configurado();
+        [$configurada, $enPruebas] = self::pasarela($pais) === 'paypal'
+            ? [PayPal::configurado(), PayPal::enPruebas()]
+            : [Bold::configurado(), Bold::enPruebas()];
+
+        return $configurada && (! $enPruebas || $usuario->esAdmin());
     }
 
     public static function nombre(string $pasarela): string

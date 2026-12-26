@@ -41,7 +41,7 @@ class PagoPayPalTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         Mail::fake();
-        config(['pedidos.aviso_correo' => 'avisos@demo.test', 'services.bold.api_key' => 'llave-identidad',
+        config(['pedidos.aviso_correo' => 'avisos@demo.test', 'services.bold.api_key' => 'llave-identidad', 'services.bold.secret' => 'secreta',
             'services.paypal' => ['client_id' => 'cliente', 'secret' => 'secreto', 'webhook_id' => 'WH-1', 'modo' => 'live', 'timeout' => 5]]);
         $this->usuario = User::factory()->create();
         Profile::create(['user_id' => $this->usuario->id, 'nickname' => 'ana', 'nombre' => 'Ana', 'pais' => 'US']);
@@ -188,7 +188,6 @@ class PagoPayPalTest extends TestCase
         $this->get('/dashboard/musica')->assertOk()->assertSee('Renovar · $12.000 COP')->assertSee('Pago seguro con Bold');
         $this->post('/dashboard/apps/musica/renovar')->assertRedirect('https://checkout.bold.co/LNK_1');
 
-        config(['services.bold.secret' => 'secreta']);
         $cuerpo = json_encode(['type' => 'SALE_APPROVED', 'data' => ['payment_id' => 'P1', 'metadata' => ['reference' => 'LNK_1']]]);
         $this->call('POST', '/webhooks/bold', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_BOLD_SIGNATURE' => hash_hmac('sha256', base64_encode($cuerpo), 'secreta')], $cuerpo)->assertOk();
         $this->assertSame(now()->addDays(365)->toDateString(), AppAdicional::de($this->usuario->id, 'musica')->vence_en->toDateString());
@@ -215,6 +214,15 @@ class PagoPayPalTest extends TestCase
         $this->usuario->forceFill(['es_admin' => true])->save();
         $this->comprarPaquete()->assertRedirectContains('paypal.com');
         Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://api-m.sandbox.paypal.com'));
+    }
+
+    public function test_con_bold_en_pruebas_colombia_ve_whatsapp_y_no_un_pago_que_no_se_activaria(): void
+    {
+        Profile::query()->update(['pais' => 'CO']);
+        config(['services.bold.secret' => '']);
+        $this->get('/dashboard/perfiles')->assertDontSee('Pagar con Bold');
+        $this->comprarPaquete()->assertRedirect('/dashboard/perfiles');
+        $this->assertSame(0, Pago::count());
     }
 
     public function test_si_paypal_no_abre_el_pago_se_avisa_y_no_queda_registro(): void
