@@ -23,7 +23,7 @@
             <form method="POST" action="/dashboard/agenda/activar" style="margin-top:22px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
                 @csrf
                 <button class="dt-btn pri" type="submit" style="height:46px;padding:0 22px">Activar gratis por un año</button>
-                <span class="dt-sub" style="margin:0">Después, {{ $precio }} al año, junto con la renovación de tu perfil.</span>
+                <span class="dt-sub" style="margin:0">Después, {{ $precio }} al año.</span>
             </form>
         </section>
     @else
@@ -64,13 +64,12 @@
             </section>
         @endif
 
+        @include('dashboard.partials.pago-app')
         @if($app->diasRestantes() <= 30)
             <section class="dt-panel" style="border-color:{{ $app->vigente() ? 'rgba(245,158,11,.45)' : 'rgba(239,68,68,.5)' }};margin-bottom:18px">
                 <b>{{ $app->vigente() ? 'Tu agenda vence en ' . $app->diasRestantes() . ' ' . ($app->diasRestantes() === 1 ? 'día' : 'días') . '.' : 'Tu agenda venció.' }}</b>
                 <p class="dt-sub">{{ $app->vigente() ? 'Renueva por ' . $precio . ' al año y sigue recibiendo reservas.' : 'Tu perfil solo muestra un botón para pedir cita por WhatsApp. Renueva por ' . $precio . ' al año para volver a recibir reservas.' }} Las citas ya tomadas se respetan.</p>
-                @if($whatsappVentas)
-                    <a class="dt-btn pri" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/{{ preg_replace('/\D/', '', $whatsappVentas) }}?text={{ rawurlencode('Hola, quiero renovar la agenda de citas de mi perfil.') }}">Renovar por WhatsApp</a>
-                @endif
+                <div style="margin-top:12px">@include('dashboard.partials.renovar-app', ['r' => $renovar, 'whatsapp' => $whatsappVentas])</div>
             </section>
         @endif
 

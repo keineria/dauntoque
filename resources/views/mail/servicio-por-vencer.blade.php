@@ -19,7 +19,7 @@
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0"><tr><td style="background:#2fae6e;border-radius:999px">
             <a href="{{ url('/dashboard') }}" style="display:inline-block;padding:15px 28px;color:#04140b;font-weight:700;font-size:16px;text-decoration:none">Renovar mi tarjeta{{ $precio ? ' · ' . $precio : '' }}</a>
         </td></tr></table>
-        <p style="margin:0;font-size:13px;color:#5d655f">Entra a tu panel con tu correo y busca la ficha "Servicio de tu tarjeta".@if(\App\Services\Bold::configurado()) Tocas "Renovar ahora", pagas en línea y el año nuevo aparece en minutos.@else Ahí tienes el botón para renovar por WhatsApp.@endif</p>
+        <p style="margin:0;font-size:13px;color:#5d655f">Entra a tu panel con tu correo y busca la ficha "Servicio de tu tarjeta".@if($pagaEnLinea) Tocas "Renovar ahora", pagas en línea y el año nuevo aparece en minutos.@else Ahí tienes el botón para renovar por WhatsApp.@endif</p>
     </td></tr>
     <tr><td style="padding:18px 28px;background:#ebe9e1;font-size:12px;color:#5d655f">Sin mensualidades: renuevas una vez al año el servidor de tu perfil y listo. · DaUnToque</td></tr>
 </table>

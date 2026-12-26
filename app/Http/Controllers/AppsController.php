@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AppAdicional;
 use App\Models\Profile;
 use App\Services\Agenda\Agenda;
+use App\Services\AppsPagas;
 use Illuminate\Support\Facades\Auth;
 
 /** Catálogo de apps adicionales, al estilo de las extensiones de Chrome: se activan aquí y quedan en "Apps activas". */
@@ -77,7 +78,7 @@ class AppsController extends Controller
         ];
 
         // Primero las que ya usa, después las que puede activar y al final las que vienen
-        $apps = collect($apps);
+        $apps = collect($apps)->map(fn (array $a) => $a + ['renovar' => AppsPagas::porRenovar($a['app'] ?? null, $pais, Auth::user())]);
 
         return view('dashboard.apps', ['grupos' => [
             'Tus apps' => $apps->filter(fn ($a) => ! empty($a['app'])),

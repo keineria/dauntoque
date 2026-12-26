@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Models\Profile;
 use App\Models\Tarjeta;
+use App\Services\Cobros;
 use App\Mail\Concerns\PlantillaEditable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -74,6 +76,11 @@ class ServicioPorVencer extends Mailable
 
     public function content(): Content
     {
-        return $this->contenidoEditable(new Content(view: 'mail.servicio-por-vencer', with: ['servicio' => $this->tarjeta->servicio()]));
+        $usuario = $this->tarjeta->user;
+
+        return $this->contenidoEditable(new Content(view: 'mail.servicio-por-vencer', with: [
+            'servicio' => $this->tarjeta->servicio(),
+            'pagaEnLinea' => $usuario !== null && Cobros::disponible($usuario->id ? Profile::activoDe($usuario->id)?->pais : null, $usuario),
+        ]));
     }
 }

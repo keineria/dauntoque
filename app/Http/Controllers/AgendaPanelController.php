@@ -12,6 +12,7 @@ use App\Models\Cita;
 use App\Models\Market;
 use App\Models\Profile;
 use App\Services\Agenda\Agenda;
+use App\Services\AppsPagas;
 use App\Services\Agenda\Citas;
 use App\Services\Agenda\Disponibilidad;
 use App\Services\GoogleCalendar;
@@ -82,6 +83,7 @@ class AgendaPanelController extends Controller
             'tieneHorario' => AgendaHorario::where('user_id', $userId)->exists(),
             'enlace' => $maestro ? Profile::urlPublica($maestro) . '/agenda' : null,
             'precio' => Agenda::precioRenovacion($perfil?->pais),
+            'renovar' => AppsPagas::porRenovar($app, $perfil?->pais, Auth::user()),
             'whatsappVentas' => Market::where('code', MediosPago::pais($perfil?->pais))->value('whatsapp'),
             'moneda' => MediosPago::pais($perfil?->pais) === 'US' ? 'USD' : 'COP',
             'proximas' => Cita::where('user_id', $userId)->where('estado', 'confirmada')->where('inicia_en', '>', now())->count(),

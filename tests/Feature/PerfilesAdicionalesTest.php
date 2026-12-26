@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\PerfilesActivados;
+use App\Mail\AdicionalActivado;
 use App\Models\Pago;
 use App\Models\Profile;
 use App\Models\User;
@@ -62,10 +62,9 @@ class PerfilesAdicionalesTest extends TestCase
 
     public function test_el_pago_confirmado_habilita_el_tercer_perfil_una_sola_vez(): void
     {
-        Profile::query()->update(['pais' => 'US']);
         $this->crear('ana-tres')->assertStatus(422);
         $this->comprar(3)->assertRedirect('https://checkout.bold.co/LNK_P');
-        Http::assertSent(fn ($r) => $r['amount']['total_amount'] == 4.99 && $r['amount']['currency'] === 'USD');
+        Http::assertSent(fn ($r) => $r['amount']['total_amount'] == 15900 && $r['amount']['currency'] === 'COP');
 
         // Volver del pago sin la confirmación de Bold no da nada
         $this->get('/dashboard/perfiles?paquete=1')->assertSee('Estamos confirmando tu pago');
@@ -78,8 +77,8 @@ class PerfilesAdicionalesTest extends TestCase
         $this->assertSame(now()->addDays(365)->toDateString(), PaquetesPerfiles::vigente($this->usuario->id)['vence']->toDateString());
         $this->crear('ana-tres')->assertOk();
         $this->crear('ana-cuatro')->assertStatus(422);
-        Mail::assertSent(PerfilesActivados::class, 2); // cliente y aviso interno
-        Mail::assertSent(PerfilesActivados::class, fn ($m) => $m->hasTo($this->usuario->email) && str_contains($m->render(), '$4.99 USD'));
+        Mail::assertSent(AdicionalActivado::class, 2); // cliente y aviso interno
+        Mail::assertSent(AdicionalActivado::class, fn ($m) => $m->hasTo($this->usuario->email) && str_contains($m->render(), '$15.900 COP'));
     }
 
     public function test_el_paquete_de_cinco_permite_cinco_y_al_vencer_no_borra_nada(): void

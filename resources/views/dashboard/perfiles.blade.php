@@ -28,7 +28,7 @@
         </div>
     </div>
 
-    {{-- Regreso del pago: el aviso de Bold puede tardar unos segundos en llegar --}}
+    {{-- Regreso del pago: la confirmación puede tardar unos segundos en llegar --}}
     @if(request()->boolean('paquete'))
         <section class="dt-panel" role="status" style="margin-bottom:18px;border-color:var(--primary-line)">
             @if($paqueteActual)

@@ -6,6 +6,7 @@ use App\Models\Market;
 use App\Models\Profile;
 use App\Models\Tarjeta;
 use App\Support\Galeria;
+use App\Services\Cobros;
 use App\Services\PaquetesPerfiles;
 use App\Support\ImageStore;
 use App\Support\MediosPago;
@@ -124,7 +125,8 @@ class DashboardController extends Controller
             'fichas' => $this->fichasPerfiles(Auth::id()),
             'tarjetas' => $this->tarjetas(Auth::id()),
             'whatsappRenovar' => $this->whatsappVentas($activo?->pais),
-            'pagosEnLinea' => \App\Services\Bold::configurado(),
+            'pagosEnLinea' => Cobros::disponible($activo?->pais, Auth::user()),
+            'pasarela' => Cobros::nombre(Cobros::pasarela($activo?->pais)),
             'precioRenovacion' => Precios::renovacion($activo?->pais, Auth::user()),
         ]);
     }
@@ -136,7 +138,8 @@ class DashboardController extends Controller
             'limite' => PaquetesPerfiles::limite(Auth::id()),
             'paqueteActual' => PaquetesPerfiles::vigente(Auth::id()),
             'paquetes' => PaquetesPerfiles::opciones(Auth::id(), $pais = Profile::activoDe(Auth::id())?->pais),
-            'pagosEnLinea' => \App\Services\Bold::configurado(),
+            'pagosEnLinea' => Cobros::disponible($pais, Auth::user()),
+            'pasarela' => Cobros::nombre(Cobros::pasarela($pais)),
             'whatsapp' => $this->whatsappVentas($pais),
         ]);
     }

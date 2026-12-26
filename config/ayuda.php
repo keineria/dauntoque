@@ -103,7 +103,7 @@ return [
                 ],
                 [
                     'p' => '¿Cómo renuevo y cuánto cuesta?',
-                    'r' => '<p>Cuando falten 30 días, en <b>Inicio</b> aparece el botón <b>Renovar ahora</b> con el precio. Pagas en línea con Bold y el año nuevo aparece en minutos. Si el pago en línea no está disponible, el botón te lleva a WhatsApp para renovar con un asesor.</p><p>El año nuevo se suma al final del actual, así que si renuevas antes no pierdes ningún día.</p>',
+                    'r' => '<p>Cuando falten 30 días, en <b>Inicio</b> aparece el botón <b>Renovar ahora</b> con el precio. Pagas en línea con Bold en Colombia o con PayPal en Estados Unidos, y el año nuevo aparece en minutos. Si el pago en línea no está disponible, el botón te lleva a WhatsApp para renovar con un asesor.</p><p>El año nuevo se suma al final del actual, así que si renuevas antes no pierdes ningún día.</p>',
                 ],
                 [
                     'p' => '¿Qué pasa si se me vence?',

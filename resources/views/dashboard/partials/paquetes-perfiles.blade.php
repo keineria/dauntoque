@@ -18,7 +18,7 @@
                     <span><b style="font-size:24px;letter-spacing:-.02em">{{ $o['precio'] }}</b> <span class="dt-sub">{{ $periodo }}</span></span>
                     <small class="dt-sub" style="margin:0">{{ $o['total'] - config('perfiles.limite') === 1 ? 'Agrega 1 perfil' : 'Agrega ' . ($o['total'] - config('perfiles.limite')) . ' perfiles' }} a los {{ config('perfiles.limite') }} que ya tienes.</small>
                     @if($pagosEnLinea)
-                        <button type="submit" class="dt-btn pri" :disabled="enviando"><span x-text="enviando ? 'Abriendo el pago…' : @js($o['actual'] ? 'Renovar' : 'Elegir ' . $o['total'] . ' perfiles')">Elegir</span></button>
+                        <button type="submit" class="dt-btn pri" :disabled="enviando"><span x-text="enviando ? 'Abriendo el pago…' : @js(($o['actual'] ? 'Renovar' : 'Pagar') . ' con ' . $pasarela)">Pagar con {{ $pasarela }}</span></button>
                     @elseif($whatsapp)
                         <a class="dt-btn pri" target="_blank" rel="noopener" href="https://wa.me/{{ preg_replace('/\D/', '', $whatsapp) }}?text={{ rawurlencode('Hola, quiero el paquete de ' . $o['total'] . ' perfiles para mi cuenta ' . $usuario->email . '.') }}">Pedir por WhatsApp</a>
                     @else

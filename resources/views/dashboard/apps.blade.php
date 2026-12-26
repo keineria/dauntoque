@@ -34,11 +34,12 @@
                 @if(empty($a['proximamente']))
                     @if($activa)
                         <span class="dt-sub" style="margin:0;font-size:12px">{{ !empty($a['sin_vencimiento']) && $activa->vigente() ? 'Activa. Es gratis.' : ($activa->vigente() ? 'Activa hasta el ' . $activa->vence_en->format('d/m/Y') . '.' : 'Venció el ' . $activa->vence_en->format('d/m/Y') . '.') }}</span>
+                        @if($a['renovar'] && $a['renovar']['enLinea']) @include('dashboard.partials.renovar-app', ['r' => $a['renovar']]) @endif
                         @if($activa->vigente() && !empty($a['pendiente']))
-                            <a class="dt-btn pri" href="{{ $a['abrir'] }}/ajustes">Terminar de configurar</a>
+                            <a class="dt-btn pri" href="{{ $a['abrir'] }}">Terminar de configurar</a>
                             <span class="dt-sub" style="margin:0;font-size:12px">{{ $a['pendiente'] }}</span>
                         @else
-                            <a class="dt-btn pri" href="{{ $a['abrir'] }}">Abrir</a>
+                            <a class="dt-btn {{ $a['renovar'] ? '' : 'pri' }}" href="{{ $a['abrir'] }}">Abrir</a>
                         @endif
                     @else
                         <span class="dt-sub" style="margin:0;font-size:12px">{{ $a['precio'] }}</span>

@@ -26,7 +26,7 @@ return [
     'reservados' => [
         'login', 'register', 'logout', 'dashboard', 'editor', 'activar', 'perfil', 'admin', 'api', 'password',
         'forgot-password', 'reset-password', 'verify-email', 'confirm-password', 'email', 'up',
-        'configuracion', 'analiticas', 'nuevo', 'build', 'uploads', 'storage', 'renovar', 'webhooks', 'comprar', 'pedido',
+        'configuracion', 'analiticas', 'nuevo', 'build', 'uploads', 'storage', 'renovar', 'webhooks', 'pagos', 'comprar', 'pedido',
         'agenda', 'cita', 'mis-citas', 'b', 'dos-pasos', 'ayuda', 'soporte', 'privacidad', 'terminos', 'privacy', 'terms',
         'robots.txt', 'sitemap.xml', 'sitemap-perfiles.xml', 'favicon.ico', 'index.php',
         // Carpetas y archivos del sitio de ventas en dauntoque.com (ver sitio:generar)
