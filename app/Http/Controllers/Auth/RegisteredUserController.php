@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Pedido;
 use App\Models\User;
+use App\Support\DosPasos;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,8 @@ class RegisteredUserController extends Controller
         Pedido::where('correo', $user->email)->whereNull('user_id')->update(['user_id' => $user->id]);
 
         Auth::login($user);
+        // Recién registrado: primero crea su perfil; la verificación en dos pasos se le sugiere en su próximo ingreso
+        DosPasos::cerrarAviso($request->session());
 
         return redirect(route('dashboard', absolute: false));
     }

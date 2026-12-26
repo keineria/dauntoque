@@ -114,7 +114,7 @@ class GoogleCalendar
             'summary' => $cita->servicio_nombre . ' · ' . $cita->cliente_nombre,
             'description' => trim(implode("\n", array_filter([
                 'Cliente: ' . $cita->cliente_nombre,
-                'Correo: ' . $cita->cliente_correo,
+                $cita->cliente_correo ? 'Correo: ' . $cita->cliente_correo : null,
                 $cita->cliente_whatsapp ? 'WhatsApp: ' . $cita->cliente_whatsapp : null,
                 $cita->nota ? 'Nota: ' . $cita->nota : null,
                 'Ver en DaUnToque: ' . url('/dashboard/agenda?fecha=' . $cita->inicia_en->copy()->setTimezone($zona)->format('Y-m-d')),

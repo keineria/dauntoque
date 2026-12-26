@@ -47,10 +47,11 @@ class Precios
         return $monto === null ? null : static::texto($monto, $pais);
     }
 
-    public static function texto(int $monto, ?string $pais): string
+    /** Los centavos solo salen cuando los hay: "$55 USD", "$4.99 USD". */
+    public static function texto(int|float $monto, ?string $pais): string
     {
         $pais = MediosPago::pais($pais);
 
-        return '$' . number_format($monto, 0, ',', $pais === 'US' ? ',' : '.') . ' ' . static::moneda($pais);
+        return '$' . number_format($monto, $pais === 'US' && floor($monto) != $monto ? 2 : 0, $pais === 'US' ? '.' : ',', $pais === 'US' ? ',' : '.') . ' ' . static::moneda($pais);
     }
 }

@@ -2,12 +2,6 @@
 
 @section('contenido')
     <style>
-        .bt-sw { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer; }
-        .bt-sw input { width:38px; height:22px; appearance:none; border-radius:99px; background:rgba(255,255,255,.12); position:relative; cursor:pointer; transition:background .15s; flex:none; margin:0; }
-        .bt-sw input::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .15s; }
-        .bt-sw input:checked { background:#2563eb; }
-        .bt-sw input:checked::after { transform:translateX(16px); }
-        .bt-sw input:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(59,130,246,.35); }
         .bt-kpis { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin-bottom:18px; }
         @media (min-width: 900px) { .bt-kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); } .bt-grid { grid-template-columns:minmax(0, 1fr) 360px; } .bt-campos { grid-template-columns:minmax(0, 1fr) minmax(0, 1.6fr); } }
         .bt-kpis > .bt-kpi.dt-panel { margin:0; padding:16px; }
@@ -18,6 +12,8 @@
         .bt-barras { display:flex; align-items:flex-end; gap:2px; height:56px; margin-top:6px; }
         .bt-barras span { flex:1; min-width:2px; border-radius:2px 2px 0 0; background:#3b82f6; opacity:.85; }
         .bt-barras span.cero { background:rgba(127,127,127,.22); height:2px !important; }
+        /* En el celular, sin botones todavía, el formulario va primero */
+        @media (max-width: 899px) { .bt-nuevo.primero { order:-1; } }
         .bt-cifras { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; }
     </style>
 
@@ -77,10 +73,10 @@
                                 </div>
                             </div>
                             @foreach($errors->getBag('boton' . $boton->id)->all() as $error)
-                                <p class="dt-sub" style="margin:0;color:#f87171" role="alert">{{ $error }}</p>
+                                <p class="dt-sub" style="margin:0;color:var(--bad-t)" role="alert">{{ $error }}</p>
                             @endforeach
                             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-                                <label class="bt-sw"><input type="checkbox" name="mostrar" value="1" @checked($boton->mostrar)> Mostrar en mi perfil</label>
+                                <label class="dt-switch"><input type="checkbox" name="mostrar" value="1" @checked($boton->mostrar)> Mostrar en mi perfil</label>
                                 <button class="dt-btn pri" type="submit" style="margin-left:auto">Guardar</button>
                             </div>
                         </form>
@@ -108,21 +104,21 @@
                             <p class="dt-sub" style="margin:4px 0 0">Últimos {{ count($s['serie']) }} días. No contamos robots ni las vistas previas de WhatsApp.</p>
                         </div>
 
-                        @unless($boton->mostrar)<p class="dt-sub" style="margin:0;color:#fbbf24">Oculto en tu perfil. El enlace corto sigue funcionando y contando.</p>@endunless
+                        @unless($boton->mostrar)<p class="dt-sub" style="margin:0;color:var(--warn-t)">Oculto en tu perfil. El enlace corto sigue funcionando y contando.</p>@endunless
 
                         <form method="POST" action="/dashboard/botones/{{ $boton->id }}" onsubmit="return confirm('¿Borrar este botón? Su enlace corto dejará de funcionar y se pierden sus números.')">
                             @csrf @method('DELETE')
-                            <button class="dt-btn" type="submit" style="color:#f87171">Borrar botón</button>
+                            <button class="dt-btn" type="submit" style="color:var(--bad-t)">Borrar botón</button>
                         </form>
                     </section>
                 @empty
                     <section class="dt-panel" style="margin:0">
-                        <p class="dt-sub" style="margin:0">Aún no tienes botones. Crea el primero aquí al lado.</p>
+                        <p class="dt-sub" style="margin:0">Aún no tienes botones. Escribe el texto y el enlace en <b>Nuevo botón</b> y sale en tu perfil al instante.</p>
                     </section>
                 @endforelse
             </div>
 
-            <section class="dt-panel" style="margin:0">
+            <section class="dt-panel bt-nuevo {{ $botones->isEmpty() ? 'primero' : '' }}" style="margin:0">
                 <div class="dt-panel-h"><h2>Nuevo botón</h2></div>
                 @if($botones->count() >= config('botones.maximo'))
                     <p class="dt-sub" style="margin:0">Ya tienes {{ config('botones.maximo') }} botones, el máximo. Borra uno para crear otro.</p>
@@ -132,13 +128,13 @@
                         <div>
                             <label class="dt-label" for="nombre">Texto del botón</label>
                             <input class="dt-input" id="nombre" name="nombre" maxlength="40" required placeholder="Ver mi catálogo" value="{{ $errors->any() ? old('nombre') : '' }}">
-                            @error('nombre')<p class="dt-sub" style="color:#f87171" role="alert">{{ $message }}</p>@enderror
+                            @error('nombre')<p class="dt-sub" style="color:var(--bad-t)" role="alert">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="dt-label" for="url">Enlace</label>
                             <input class="dt-input" id="url" name="url" type="text" inputmode="url" maxlength="500" required placeholder="https://..." value="{{ $errors->any() ? old('url') : '' }}" aria-describedby="url-ayuda">
                             <p class="dt-sub" id="url-ayuda">Cualquier página web. Para WhatsApp: wa.me/57 y tu número.</p>
-                            @error('url')<p class="dt-sub" style="color:#f87171" role="alert">{{ $message }}</p>@enderror
+                            @error('url')<p class="dt-sub" style="color:var(--bad-t)" role="alert">{{ $message }}</p>@enderror
                         </div>
                         <input type="hidden" name="mostrar" value="1">
                         <button class="dt-btn pri" type="submit" style="justify-self:start">Crear botón</button>

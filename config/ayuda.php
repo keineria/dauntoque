@@ -20,7 +20,7 @@ return [
                 ],
                 [
                     'p' => '¿Cuántos perfiles puedo tener?',
-                    'r' => '<p>Puedes tener hasta <b>2 perfiles</b> en tu cuenta, por ejemplo uno de trabajo y otro personal. Tu tarjeta y tu enlace muestran el que tengas como <b>perfil activo</b>, y lo cambias cuando quieras en <b>Mis perfiles</b>.</p>',
+                    'r' => '<p>Tu tarjeta incluye <b>2 perfiles</b>, por ejemplo uno de trabajo y otro personal. Si necesitas más, en <b>Mis perfiles</b> puedes pasar a <b>3</b> o a <b>5 perfiles</b>. Tu tarjeta y tu enlace muestran el que tengas como <b>perfil activo</b>, y lo cambias cuando quieras en <b>Mis perfiles</b>.</p>',
                     'imagen' => 'perfil-activo',
                 ],
                 [
@@ -55,7 +55,7 @@ return [
                 ],
                 [
                     'p' => '¿Cómo cambio el perfil que abre mi tarjeta?',
-                    'r' => '<p>Ve a <b>Mis perfiles</b> y en el perfil que quieres mostrar toca el botón <b>Mostrar en público y en mi tarjeta</b>. Desde ese momento tu tarjeta, tu enlace y tu QR abren ese perfil; no hay que volver a grabar la tarjeta.</p>',
+                    'r' => '<p>Ve a <b>Mis perfiles</b> y en el perfil que quieres mostrar toca el botón <b>Mostrar en mi tarjeta</b>. Desde ese momento tu tarjeta, tu enlace y tu QR abren ese perfil; no hay que volver a grabar la tarjeta.</p>',
                     'imagen' => 'perfil-activo',
                 ],
                 [
@@ -71,7 +71,7 @@ return [
             'preguntas' => [
                 [
                     'p' => '¿Cómo edito mis datos, mi foto o mi diseño?',
-                    'r' => '<ul><li><b>Datos del perfil</b> (menú de la izquierda): nombre, cargo, biografía, foto, galería, contacto, redes y pagos.</li><li><b>Editar perfil</b> (en Inicio o en Mis perfiles): el editor paso a paso, con vista previa, para tu foto, especialidad, biografía, galería, redes, pagos y diseño (plantilla, colores y tipo de letra).</li></ul><p>Los cambios se ven en tu perfil apenas guardas.</p>',
+                    'r' => '<ul><li><b>Datos del perfil</b> (menú de la izquierda): nombre, cargo, biografía, foto, galería, contacto, redes y pagos.</li><li><b>Editar perfil</b> (en Inicio o en Mis perfiles): el editor por secciones, con vista previa, para tu foto, especialidad, biografía, galería, redes, pagos y diseño (plantilla, colores y tipo de letra). Entra directo a la sección que quieras y guarda desde ahí.</li></ul><p>Los cambios se ven en tu perfil apenas guardas.</p>',
                 ],
                 [
                     'p' => '¿Qué puedo poner en mi perfil?',
@@ -164,7 +164,7 @@ return [
                 ],
                 [
                     'p' => '¿Qué es la verificación en dos pasos?',
-                    'r' => '<p>Es una capa extra de seguridad: además de tu contraseña, al entrar te pedimos un código de 6 números de una app autenticadora (Google Authenticator, Microsoft Authenticator u otra). Actívala en <b>Mi cuenta y seguridad</b> escaneando el QR. Guarda los 8 códigos de respaldo: sirven si pierdes el celular.</p>',
+                    'r' => '<p>Es una capa extra de seguridad: además de tu contraseña, al entrar te pedimos un código de 6 números de una app autenticadora (Google Authenticator, Microsoft Authenticator u otra). Actívala en <b>Mi cuenta y seguridad</b> escaneando el QR; si estás en el celular, toca <b>Abrir en mi app autenticadora</b>. Es opcional: si no la tienes, te la sugerimos al entrar y, si dices que no, al mes siguiente. Guarda los 8 códigos de respaldo: sirven si pierdes el celular.</p>',
                 ],
                 [
                     'p' => '¿Puedo cambiar el correo de mi cuenta?',

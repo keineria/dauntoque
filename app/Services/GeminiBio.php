@@ -8,14 +8,15 @@ use Illuminate\Support\Facades\Log;
 class GeminiBio
 {
     /** Devuelve una bio generada por Gemini, o null si no hay clave o la API falla. */
-    public function generar(string $profesion, string $ideas): ?string
+    public function generar(string $profesion, string $ideas, string $tipo = 'corporativo'): ?string
     {
         $clave = trim((string) config('services.gemini.key'));
         if ($clave === '') {
             return null;
         }
 
-        $prompt = "Actúa como un experto en marca personal y copywriter. Redacta una biografía corta, moderna, persuasiva y elegante (MÁXIMO 35 palabras) para una tarjeta de presentación digital. Profesión: '$profesion'. Contexto o ideas sueltas: '$ideas'. REGLAS: Escríbela en primera persona. No uses comillas. No uses viñetas. Lista para publicarse directamente.";
+        $voz = $tipo === 'empresa' ? 'en primera persona del plural (somos, hacemos)' : 'en primera persona del singular';
+        $prompt = "Actúa como un experto en marca personal y copywriter. Redacta una biografía corta, moderna, persuasiva y elegante (MÁXIMO 35 palabras) para una tarjeta de presentación digital. Profesión: '$profesion'. Contexto o ideas sueltas: '$ideas'. REGLAS: Escríbela $voz, con palabras sencillas. No inventes datos que no estén en las ideas (años de experiencia, cifras, premios, ciudades). No uses comillas. No uses viñetas. Lista para publicarse directamente.";
 
         try {
             $respuesta = Http::timeout(config('services.gemini.timeout', 15))

@@ -14,9 +14,9 @@
         </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px">
+    <div class="dt-stats">
         <div class="dt-stat">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px">
                 <span>Vistas de perfil</span>
                 @if(!is_null($stats['cambioSemanal']))
                     <span class="dt-chip {{ $stats['cambioSemanal'] >= 0 ? 'up' : 'down' }}">{{ $stats['cambioSemanal'] >= 0 ? '+' : '' }}{{ $stats['cambioSemanal'] }}% semana</span>
@@ -28,14 +28,14 @@
             <span style="font-size:12px">{{ $fmt($stats['visitantes']) }} visitantes únicos</span>
         </div>
         <div class="dt-stat">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px">
                 <span>Contactos guardados</span>
                 @if(!is_null($stats['tasaVcf']))<span class="dt-chip up">Tasa {{ $stats['tasaVcf'] }}%</span>@endif
             </div>
             <b>{{ $fmt($stats['vcf']) }}</b>
         </div>
         <div class="dt-stat">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px">
                 <span>Chats de WhatsApp</span>
                 @if($stats['llamadas'])<span class="dt-chip">+{{ $fmt($stats['llamadas']) }} llamadas</span>@endif
             </div>

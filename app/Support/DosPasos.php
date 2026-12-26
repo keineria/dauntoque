@@ -2,12 +2,42 @@
 
 namespace App\Support;
 
+use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Str;
 
 /** Verificación en dos pasos de una cuenta: activar, comprobar códigos y códigos de respaldo de un solo uso. */
 class DosPasos
 {
+    /** Marca de la sesión: el aviso ya se cerró (o no toca) hasta el próximo ingreso. */
+    private const SESION_CERRADO = 'dos_pasos_aviso_cerrado';
+
+    /**
+     * ¿Le sugerimos activar la verificación? Una vez por ingreso a quien no la tiene, salvo que haya dicho
+     * "ahora no" hace menos de un mes. Quien aún no crea su perfil termina eso primero.
+     */
+    public static function avisoPendiente(User $usuario, Session $sesion): bool
+    {
+        return ! $usuario->tieneDosPasos()
+            && ! $usuario->debe_cambiar_clave
+            && ! $sesion->has(self::SESION_CERRADO)
+            && ($usuario->dos_pasos_recordar_en === null || $usuario->dos_pasos_recordar_en->isPast())
+            && ($usuario->esAdmin() || Profile::where('user_id', $usuario->id)->exists());
+    }
+
+    /** "Ahora no": el aviso vuelve dentro de un mes. */
+    public static function recordarEnUnMes(User $usuario): void
+    {
+        $usuario->forceFill(['dos_pasos_recordar_en' => now()->addMonthNoOverflow()])->save();
+    }
+
+    /** Cierra el aviso solo por esta sesión: vuelve en el próximo ingreso. */
+    public static function cerrarAviso(Session $sesion): void
+    {
+        $sesion->put(self::SESION_CERRADO, true);
+    }
+
     /**
      * Activa la verificación con el secreto ya comprobado y devuelve los códigos de respaldo (se muestran una vez).
      *
@@ -20,6 +50,7 @@ class DosPasos
             'dos_pasos_secreto' => $secreto,
             'dos_pasos_respaldo' => array_map([self::class, 'huella'], $codigos),
             'dos_pasos_activo_en' => now(),
+            'dos_pasos_recordar_en' => null,
         ])->save();
 
         return $codigos;
@@ -27,7 +58,11 @@ class DosPasos
 
     public static function desactivar(User $usuario): void
     {
-        $usuario->forceFill(['dos_pasos_secreto' => null, 'dos_pasos_respaldo' => null, 'dos_pasos_activo_en' => null])->save();
+        // La apagó a propósito: tampoco se le vuelve a sugerir hasta dentro de un mes
+        $usuario->forceFill([
+            'dos_pasos_secreto' => null, 'dos_pasos_respaldo' => null, 'dos_pasos_activo_en' => null,
+            'dos_pasos_recordar_en' => now()->addMonthNoOverflow(),
+        ])->save();
     }
 
     /** @return array<int, string> */

@@ -9,6 +9,7 @@ use App\Models\Tarjeta;
 use App\Models\User;
 use App\Services\ClientesAdmin;
 use App\Services\MetricasAdmin;
+use App\Services\PaquetesPerfiles;
 use App\Support\Precios;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,8 @@ class AdminClientesController extends Controller
                 ->map(fn (Tarjeta $t) => ['t' => $t, 'vinculada' => Profile::where('user_id', $usuario->id)->where('nfc_uid', $t->nfc_uid)->exists()] + $t->servicio()),
             'pedidos' => Pedido::with('chip')->where(fn ($q) => $q->where('user_id', $usuario->id)->orWhere('correo', $usuario->email))->latest('id')->get(),
             'perfiles' => Profile::where('user_id', $usuario->id)->orderBy('id')->get(),
+            'limitePerfiles' => PaquetesPerfiles::limite($usuario->id),
+            'paquete' => PaquetesPerfiles::vigente($usuario->id),
             'conversaciones' => SoporteConversacion::where('user_id', $usuario->id)->latest('id')->limit(10)->get(),
             'precioGeneral' => Precios::renovacion($pais),
             'precioActual' => Precios::renovacion($pais, $usuario),

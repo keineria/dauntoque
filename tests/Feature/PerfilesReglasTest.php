@@ -251,7 +251,7 @@ class PerfilesReglasTest extends TestCase
         [$usuario, $uno] = $this->usuarioConDosPerfiles();
 
         $this->crear($usuario, 'laura-tres', 'Laura 3')->assertStatus(422)
-            ->assertJson(['message' => 'Tu cuenta incluye 2 perfiles y ya los tienes. Puedes editar o borrar uno.']);
+            ->assertJson(['message' => 'Tu cuenta tiene 2 perfiles y ya los usaste. Agrega más en Mis perfiles, o edita o borra uno.']);
         $this->actingAs($usuario)->postJson("/perfil/{$uno->id}/duplicar")->assertStatus(422);
         $this->assertSame(2, Profile::count());
     }

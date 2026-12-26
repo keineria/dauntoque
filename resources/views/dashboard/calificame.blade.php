@@ -11,14 +11,6 @@
         .dt-seg a.on { background:var(--seg-on); color:var(--strong); box-shadow:var(--seg-on-shadow); }
         .cf-item { display:grid; gap:6px; padding:16px 0; border-top:1px solid var(--border); }
         .cf-item:first-child { border-top:0; padding-top:0; }
-        .cf-sw { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer; }
-        .cf-sw input { width:38px; height:22px; appearance:none; border-radius:99px; background:color-mix(in srgb, var(--text) 18%, transparent); position:relative; cursor:pointer; transition:background .15s; flex:none; margin:0; }
-        .cf-sw input::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .15s; }
-        .cf-sw input:checked { background:var(--pri-bg); }
-        .cf-sw input:checked::after { background:var(--on-pri); }
-        .cf-sw input:checked::after { transform:translateX(16px); }
-        .cf-sw input:focus-visible { outline:none; box-shadow:var(--ring); }
-        .cf-sw input:disabled { opacity:.4; cursor:not-allowed; }
         @media (min-width: 900px) { .cf-grid { grid-template-columns:minmax(0, 1fr) 360px; } }
     </style>
     @php
@@ -102,7 +94,7 @@
                                     <span class="dt-sub" style="margin:0 0 0 6px">{{ $c->created_at->diffForHumans() }}@if($c->cita) · {{ $c->cita->servicio_nombre }}@endif</span>
                                 </span>
                                 @if($c->buena())
-                                    <label class="cf-sw" title="{{ $c->comentario ? '' : 'Sin comentario: suma al promedio, pero no hay texto para mostrar' }}">
+                                    <label class="dt-switch" title="{{ $c->comentario ? '' : 'Sin comentario: suma al promedio, pero no hay texto para mostrar' }}">
                                         <input type="checkbox" @checked($c->visible) @disabled(!$c->publicable()) @change="cambiar({{ $c->id }}, $event)">
                                         Mostrar en mi perfil
                                     </label>
@@ -134,10 +126,10 @@
                 <div class="dt-panel-h"><h2>En tu perfil</h2></div>
                 <form method="POST" action="/dashboard/calificame/ajustes" style="display:grid;gap:16px">
                     @csrf
-                    <label class="cf-sw"><input type="checkbox" name="mostrar_sello" value="1" @checked($ajustes->mostrar_sello)> Mostrar el sello de estrellas</label>
-                    <label class="cf-sw"><input type="checkbox" name="mostrar_boton" value="1" @checked($ajustes->mostrar_boton)> Botón "Califica mi atención"</label>
+                    <label class="dt-switch"><input type="checkbox" name="mostrar_sello" value="1" @checked($ajustes->mostrar_sello)> Mostrar el sello de estrellas</label>
+                    <label class="dt-switch"><input type="checkbox" name="mostrar_boton" value="1" @checked($ajustes->mostrar_boton)> Botón "Califica mi atención"</label>
                     @if($tieneAgenda)
-                        <label class="cf-sw"><input type="checkbox" name="pedir_tras_cita" value="1" @checked($ajustes->pedir_tras_cita)> Pedir calificación por correo después de cada cita</label>
+                        <label class="dt-switch"><input type="checkbox" name="pedir_tras_cita" value="1" @checked($ajustes->pedir_tras_cita)> Pedir calificación por correo después de cada cita</label>
                     @else
                         <input type="hidden" name="pedir_tras_cita" value="{{ $ajustes->pedir_tras_cita ? 1 : 0 }}">
                     @endif

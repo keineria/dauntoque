@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GenerarBioRequest;
 use App\Models\Market;
 use App\Models\Profile;
 use App\Services\GeminiBio;
+use App\Services\PaquetesPerfiles;
 use App\Support\Galeria;
 use App\Support\ImageStore;
 use App\Support\MediosPago;
+use App\Support\Nicknames;
 use App\Support\RedesSociales;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -29,36 +33,23 @@ class ProfileController extends Controller
         // Estado de la agenda para el bloque "Botón Agendar cita" del editor
         $agendaEstado = \App\Services\Agenda\Agenda::estado(Auth::id());
 
-        return view('editor', compact('perfil', 'mercados', 'agendaEstado'));
+        // Perfil nuevo: usuario sugerido. El segundo perfil comparte el enlace del primero, así que no hace falta elegirlo
+        $maestro = $perfil ? null : Profile::maestroDe(Auth::id());
+        $sugerido = $perfil ? null : (Nicknames::sugerir($maestro?->nickname ?? (string) Auth::user()->name, 1)[0] ?? '');
+
+        return view('editor', compact('perfil', 'mercados', 'agendaEstado', 'maestro', 'sugerido'));
     }
 
     public function validarNickname(Request $request)
     {
-        $error = self::errorNickname(strtolower(trim((string) $request->nickname)));
+        $nickname = strtolower(trim((string) $request->nickname));
+        $error = Nicknames::error($nickname);
 
-        return response()->json(['disponible' => $error === null, 'mensaje' => $error]);
-    }
-
-    /**
-     * Revisa un nickname (ya en minúsculas): formato, palabras reservadas y que nadie más lo use.
-     * Devuelve el error para mostrar o null si se puede usar.
-     */
-    private static function errorNickname(string $nickname, ?int $perfilId = null): ?string
-    {
-        if ($nickname === '') {
-            return 'Escribe un nombre de usuario.';
-        }
-        if (!preg_match('/^[a-z0-9._-]{3,30}$/', $nickname)) {
-            return 'El usuario debe tener de 3 a 30 caracteres: solo letras sin tilde, números, guion (-), guion bajo (_) o punto (.).';
-        }
-        if (in_array($nickname, config('perfiles.reservados'), true)) {
-            return 'Ese nombre de usuario está reservado. Elige otro.';
-        }
-        if (Profile::where('nickname', $nickname)->when($perfilId, fn ($q) => $q->where('id', '!=', $perfilId))->exists()) {
-            return 'Ese nombre de usuario ya está en uso. Elige otro.';
-        }
-
-        return null;
+        return response()->json([
+            'disponible' => $error === null,
+            'mensaje' => $error,
+            'sugerencias' => $error === null ? [] : Nicknames::sugerir(mb_substr($nickname, 0, 60)),
+        ]);
     }
 
     /** Reglas de los datos del perfil; los mensajes salen en español sin depender del idioma de la app. */
@@ -103,10 +94,10 @@ class ProfileController extends Controller
         try {
             if (!$perfil) {
                 // Validar límite si es nuevo
-                $limite = config('perfiles.limite');
+                $limite = PaquetesPerfiles::limite($usuario->id);
                 $totalPerfiles = Profile::where('user_id', $usuario->id)->count();
                 if ($totalPerfiles >= $limite) {
-                    return response()->json(['status' => 'error', 'message' => "Tu cuenta incluye $limite perfiles y ya los tienes. Puedes editar o borrar uno."], 422);
+                    return response()->json(['status' => 'error', 'message' => PaquetesPerfiles::mensajeLimite($usuario->id)], 422);
                 }
                 $perfil = new Profile();
                 $perfil->user_id = $usuario->id;
@@ -119,7 +110,7 @@ class ProfileController extends Controller
             // El nickname solo se revisa si es nuevo o cambia (los perfiles antiguos conservan el suyo)
             $nickname = strtolower(trim((string) $request->nickname));
             if (!$perfil->exists || ($nickname !== '' && $nickname !== $perfil->nickname)) {
-                if ($error = self::errorNickname($nickname, $perfil->id)) {
+                if ($error = Nicknames::error($nickname, $perfil->id)) {
                     return response()->json(['status' => 'error', 'message' => $error], 422);
                 }
                 $perfil->nickname = $nickname;
@@ -159,10 +150,17 @@ class ProfileController extends Controller
             $perfil->save();
 
             // Chip escaneado antes de tener perfil: va al perfil activo, igual que en NfcController
-            ActivarTarjetaController::enlazarPendiente($usuario->id);
+            $enlazada = ActivarTarjetaController::enlazarPendiente($usuario->id);
+            if ($enlazada) {
+                // La celebración de "tarjeta activada" sale al volver a Inicio
+                session(['nfc_celebrar' => true]);
+            }
 
             // nickname = link maestro de la cuenta (el botón "Ver mi perfil" del editor)
-            return response()->json(['status' => 'success', 'message' => 'Guardado exitoso', 'nickname' => Profile::maestroDe($usuario->id)?->nickname]);
+            return response()->json([
+                'status' => 'success', 'message' => 'Guardado exitoso', 'id' => $perfil->id,
+                'nickname' => Profile::maestroDe($usuario->id)?->nickname, 'tarjeta' => $enlazada,
+            ]);
         } catch (ValidationException $e) {
             return response()->json(['status' => 'error', 'message' => collect($e->errors())->flatten()->first()], 422);
         } catch (QueryException $e) {
@@ -183,9 +181,9 @@ class ProfileController extends Controller
         $perfilOriginal = Profile::where('id', $id)->where('user_id', $usuario->id)->firstOrFail();
 
         try {
-            $limite = config('perfiles.limite');
+            $limite = PaquetesPerfiles::limite($usuario->id);
             if (Profile::where('user_id', $usuario->id)->count() >= $limite) {
-                return response()->json(['status' => 'error', 'message' => "Tu cuenta incluye $limite perfiles y ya los tienes. Puedes editar o borrar uno."], 422);
+                return response()->json(['status' => 'error', 'message' => PaquetesPerfiles::mensajeLimite($usuario->id)], 422);
             }
 
             $nuevoPerfil = $perfilOriginal->replicate();
@@ -216,6 +214,9 @@ class ProfileController extends Controller
         try {
             if ($nuevoActivo->activo_en && Profile::activoDe($usuario->id)?->id === $nuevoActivo->id) {
                 return response()->json(['status' => 'success', 'message' => 'Este perfil ya es el activo.']);
+            }
+            if (!PaquetesPerfiles::dentroDelLimite($nuevoActivo)) {
+                return response()->json(['status' => 'error', 'message' => 'Tu paquete de perfiles venció. Este perfil sigue guardado: renueva el paquete para mostrarlo.'], 422);
             }
 
             // Si el usuario tiene chip físico, lo mudamos de tarjeta a tarjeta
@@ -285,17 +286,14 @@ class ProfileController extends Controller
         }
     }
 
-    public function generarBioIA(Request $request, GeminiBio $gemini)
+    public function generarBioIA(GenerarBioRequest $request, GeminiBio $gemini): JsonResponse
     {
-        $profesion = mb_substr((string) ($request->profesion ?? 'profesional'), 0, 120);
-        $bioActual = mb_substr((string) ($request->bio_actual ?? ''), 0, 600);
+        $bio = $gemini->generar(...$request->ideas());
 
-        $bioRespaldo = "Soy un $profesion altamente capacitado con un sólido enfoque en resultados. " .
-                       ($bioActual ? "Me especializo en: $bioActual. " : "") .
-                       "Mi principal objetivo es aportar valor inmediato a mis clientes a través de soluciones innovadoras.";
-
-        // Si Gemini no responde, se devuelve el texto de respaldo (mismo comportamiento que antes)
-        $bio = $gemini->generar($profesion, $bioActual) ?? $bioRespaldo;
+        // Sin respuesta de la IA se avisa; no se pasa un texto genérico como si lo hubiera escrito ella
+        if ($bio === null) {
+            return response()->json(['status' => 'error', 'message' => 'La IA no respondió en este momento. Inténtalo de nuevo o escribe tu descripción.'], 503);
+        }
 
         return response()->json(['status' => 'success', 'bio' => $bio]);
     }

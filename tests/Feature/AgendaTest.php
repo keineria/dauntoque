@@ -335,7 +335,7 @@ class AgendaTest extends TestCase
         Profile::create(['user_id' => $nuevo->id, 'nickname' => 'nuevo-negocio', 'nombre' => 'Nuevo', 'pais' => 'US']);
 
         $this->actingAs($nuevo)->get('/dashboard/agenda')->assertOk()->assertSee('Activar gratis por un año')->assertSee('$39 USD');
-        $this->actingAs($nuevo)->post('/dashboard/agenda/activar')->assertRedirect('/dashboard/agenda/ajustes');
+        $this->actingAs($nuevo)->post('/dashboard/agenda/activar')->assertRedirect('/dashboard/agenda');
 
         $app = Agenda::app($nuevo->id);
         $this->assertTrue($app->vence_en->isSameDay(now()->addDays(365)));
@@ -353,7 +353,7 @@ class AgendaTest extends TestCase
             ->assertSee('Ver apps')->assertDontSee('<div class="dt-small">Apps activas</div>', false);
 
         $this->actingAs($nuevo)->post('/dashboard/agenda/activar');
-        $this->actingAs($nuevo)->get('/dashboard/apps')->assertOk()->assertSee('<div class="dt-small">Apps activas</div>', false)->assertSee('Abrir');
+        $this->actingAs($nuevo)->get('/dashboard/apps')->assertOk()->assertSee('<div class="dt-small">Apps activas</div>', false)->assertSee('Terminar de configurar');
     }
 
     public function test_el_dueno_escribe_su_politica_de_cancelacion(): void
@@ -387,5 +387,56 @@ class AgendaTest extends TestCase
         foreach (['mis-citas', 'cita', 'agenda'] as $nombre) {
             $this->assertContains($nombre, config('perfiles.reservados'));
         }
+    }
+
+    public function test_la_agenda_se_abre_con_un_servicio_y_el_horario_en_una_pantalla(): void
+    {
+        $nuevo = User::factory()->create();
+        Profile::create(['user_id' => $nuevo->id, 'nickname' => 'nueva', 'nombre' => 'Nueva', 'pais' => 'CO']);
+        $datos = ['nombre' => 'Consulta', 'duracion_min' => 30, 'dias' => [1, 3], 'desde' => '08:00', 'hasta' => '18:00', 'almuerzo' => 1];
+        $this->actingAs($nuevo)->post('/dashboard/agenda/empezar', $datos)->assertNotFound(); // primero se activa la app
+
+        $this->post('/dashboard/agenda/activar');
+        $this->get('/dashboard/agenda')->assertOk()->assertSee('Abre tu agenda en un minuto');
+        $this->post('/dashboard/agenda/empezar', ['dias' => []] + $datos)->assertSessionHasErrors('dias');
+        $this->post('/dashboard/agenda/empezar', ['hasta' => '07:00'] + $datos)->assertSessionHasErrors('hasta');
+        $this->post('/dashboard/agenda/empezar', $datos)->assertRedirect('/dashboard/agenda');
+
+        $this->assertSame('activa', Agenda::modoPublico($nuevo->id));
+        $this->assertSame(['08:00-12:00', '14:00-18:00'], AgendaHorario::where('user_id', $nuevo->id)->where('dia_semana', 3)->orderBy('desde')->get()
+            ->map(fn ($f) => substr($f->desde, 0, 5) . '-' . substr($f->hasta, 0, 5))->all());
+        $this->get('/dashboard/agenda')->assertOk()->assertDontSee('Abre tu agenda en un minuto')->assertSee('Compartir enlace');
+    }
+
+    public function test_el_dueno_agenda_por_whatsapp_sin_correo_y_mueve_de_una_vez(): void
+    {
+        $this->actingAs($this->dueno)->getJson('/dashboard/agenda/horas?servicio=' . $this->corte->id)->assertOk()->assertJsonPath('2026-10-13.0', '08:00');
+        $datos = ['servicio_id' => $this->corte->id, 'fecha' => '2026-10-13', 'hora' => '09:00', 'nombre' => 'Luis'];
+        $this->post('/dashboard/agenda/citas', $datos)->assertSessionHasErrors('whatsapp');
+        $this->post('/dashboard/agenda/citas', $datos + ['whatsapp' => '3109876543'])->assertSessionHasNoErrors();
+
+        $cita = Cita::firstOrFail();
+        $this->assertNull($cita->cliente_correo);
+        Mail::assertNothingSent();
+        $this->get('/dashboard/agenda')->assertOk()->assertSee('Próximas citas')->assertSee('Mañana')->assertSee('Luis');
+
+        $this->post("/dashboard/agenda/citas/{$cita->id}/mover", ['fecha' => '2026-10-13', 'hora' => '16:00'])->assertRedirect('/dashboard/agenda?fecha=2026-10-13');
+        $cita->refresh();
+        $this->assertSame('confirmada', $cita->estado);
+        $this->assertTrue($cita->inicia_en->eq(Carbon::parse('2026-10-13 16:00', 'America/Bogota')));
+        $this->assertSame(40, $cita->duracionMin());
+        $this->get('/dashboard/agenda?vista=semana&fecha=2026-10-13')->assertOk()->assertSee('Luis');
+    }
+
+    public function test_mover_ya_avisa_al_cliente_y_respeta_los_cruces(): void
+    {
+        $this->reservar('2026-10-13', '09:00');
+        $this->reservar('2026-10-13', '11:00', ['correo' => 'otra@correo.co']);
+        $cita = Cita::orderBy('id')->firstOrFail();
+
+        $this->actingAs($this->dueno)->post("/dashboard/agenda/citas/{$cita->id}/mover", ['fecha' => '2026-10-13', 'hora' => '11:10', 'directo' => 1])->assertSessionHas('error');
+        $this->post("/dashboard/agenda/citas/{$cita->id}/mover", ['fecha' => '2026-10-13', 'hora' => '10:00', 'directo' => 1])->assertSessionHas('status');
+        $this->assertSame('confirmada', $cita->fresh()->estado);
+        Mail::assertSent(AgendaCorreo::class, fn ($m) => $m->tipo === 'cambio_aceptado' && $m->hasTo('ana@correo.co') && ! $m->paraDuenio);
     }
 }

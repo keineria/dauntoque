@@ -6,9 +6,11 @@ namespace App\Services;
 
 use App\Mail\PedidoConfirmado;
 use App\Mail\PedidoNuevo;
+use App\Mail\PerfilesActivados;
 use App\Mail\RenovacionConfirmada;
 use App\Models\Pago;
 use App\Models\Pedido;
+use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -44,6 +46,21 @@ class AvisosPago
         self::enviar($correo, new RenovacionConfirmada($pago), ['pago' => $pago->id]);
         if ($aviso = config('pedidos.aviso_correo')) {
             self::enviar($aviso, new RenovacionConfirmada($pago, interno: true), ['pago' => $pago->id, 'interno' => true]);
+        }
+    }
+
+    /** Paquete de perfiles pagado: comprobante al cliente y aviso interno. */
+    public static function perfiles(Pago $pago): void
+    {
+        $cliente = User::find($pago->user_id);
+        $paquete = $cliente ? PaquetesPerfiles::vigente($cliente->id) : null;
+        if (! $paquete) {
+            return;
+        }
+        $total = PaquetesPerfiles::totalDe($pago) ?? $paquete['total'];
+        self::enviar($cliente->email, new PerfilesActivados($pago, $cliente, $total, $paquete['vence']), ['pago' => $pago->id]);
+        if ($aviso = config('pedidos.aviso_correo')) {
+            self::enviar($aviso, new PerfilesActivados($pago, $cliente, $total, $paquete['vence'], interno: true), ['pago' => $pago->id, 'interno' => true]);
         }
     }
 

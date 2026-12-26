@@ -118,6 +118,14 @@
                 @empty
                     <p class="dt-sub" style="margin:0">Aún no ha creado su perfil.</p>
                 @endforelse
+                {{-- Perfiles adicionales vendidos por WhatsApp o de cortesía --}}
+                <form method="POST" action="/admin/clientes/{{ $u->id }}/perfiles" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px" onsubmit="return confirm('¿Activar este paquete de perfiles sin cobro en línea?')">
+                    @csrf
+                    <span class="dt-sub" style="margin:0;flex:1;min-width:160px">Puede tener <b>{{ $limitePerfiles }}</b>@if($paquete && $paquete['vence']) hasta el {{ $paquete['vence']->format('d/m/Y') }}@endif</span>
+                    @foreach(\App\Services\PaquetesPerfiles::totales() as $total)
+                        <button class="dt-btn" type="submit" name="total" value="{{ $total }}">Activar {{ $total }}</button>
+                    @endforeach
+                </form>
             </section>
 
             <section class="dt-panel" style="margin:0">

@@ -171,8 +171,10 @@
                 $('forja-estado').textContent = 'Unidad DT-9 · Perfil listo';
                 progreso(100);
                 escribir(modo === 'editar' ? 'Cambios aplicados a tu perfil público.' : 'Perfil ensamblado y guardado.', 'ok');
-                if (modo !== 'editar') escribir('Paso final: acerca tu tarjeta NFC a la parte superior de tu celular para activarla.', 'warn');
-                boton('Ir a mis perfiles', '/dashboard/perfiles', true).focus();
+                if (r.tarjeta) escribir('Tu tarjeta quedó enlazada y activa.', 'ok');
+                else if (r.segundo) escribir('Cuando quieras que tu tarjeta lo abra, toca "Mostrar en mi tarjeta" en Mis perfiles.', 'warn');
+                else if (modo !== 'editar') escribir('Paso final: acerca tu tarjeta NFC a la parte superior de tu celular para activarla.', 'warn');
+                (r.segundo ? boton('Ir a mis perfiles', '/dashboard/perfiles', true) : boton('Continuar', '/dashboard', true)).focus();
                 if (r.nickname) boton('Ver mi perfil', '/' + r.nickname);
             } else {
                 $('forja').classList.add('fallo');
