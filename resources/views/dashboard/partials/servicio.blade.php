@@ -47,6 +47,7 @@
                         <form method="POST" action="/renovar/{{ $t['id'] }}" style="margin:0">
                             @csrf
                             <button type="submit" class="dt-btn pri">Renovar ahora{{ $precioRenovacion ? ' · ' . $precioRenovacion : '' }}</button>
+                            <small class="dt-sub" style="display:block;margin-top:6px">Pago seguro con {{ $pasarela }}</small>
                         </form>
                     @elseif($whatsappRenovar)
                         <a href="https://wa.me/{{ $whatsappRenovar }}?text={{ rawurlencode('Hola, quiero renovar el servicio de mi tarjeta DaUnToque (chip ···' . \Illuminate\Support\Str::substr($t['uid'], -6) . ')') }}"

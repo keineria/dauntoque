@@ -42,7 +42,6 @@ return [
         'timeout' => 15,
     ],
 
-    // Pagos en Colombia (y en EE. UU. mientras se abre Stripe). Llaves en el panel de Bold > Integraciones.
     // Google Calendar de la agenda (OAuth web). Ver docs: crear el cliente en Google Cloud Console
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
@@ -51,6 +50,16 @@ return [
         'timeout' => 10,
     ],
 
+    // Pagos en Estados Unidos. Lo normal es pegar las llaves en /admin/pagos (quedan cifradas); estas son la alternativa por .env
+    'paypal' => [
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'secret' => env('PAYPAL_SECRET'),
+        'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
+        'modo' => env('PAYPAL_MODO', 'sandbox'), // live o sandbox
+        'timeout' => 15,
+    ],
+
+    // Pagos en Colombia. Llaves en el panel de Bold > Integraciones.
     'bold' => [
         'api_key' => env('BOLD_API_KEY'),
         // Llave secreta: firma los webhooks. En modo de pruebas Bold firma con una llave vacía.

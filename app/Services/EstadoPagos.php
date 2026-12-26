@@ -12,7 +12,7 @@ use App\Models\Pedido;
 use App\Services\Marketing\Etiquetas;
 use App\Support\Precios;
 
-/** Estado de las pasarelas (Bold hoy, Stripe después), cifras de cobros y la lista «Listo para vender». */
+/** Estado de las pasarelas (Bold en Colombia, PayPal en Estados Unidos), cifras de cobros y la lista «Listo para vender». */
 class EstadoPagos
 {
     private const DIAS = 30;
@@ -29,6 +29,19 @@ class EstadoPagos
             'ultimoAviso' => $ultimo,
             'ultimoPagoReal' => $ultimoReal,
             'avisos' => AvisoPago::where('proveedor', 'bold')->latest('id')->limit(12)->get(),
+        ];
+    }
+
+    /** @return array{conectado: bool, pruebas: bool, avisos: bool, webhook: string, cliente: string, ultimos: \Illuminate\Support\Collection<int, AvisoPago>} */
+    public function paypal(): array
+    {
+        return [
+            'conectado' => PayPal::configurado(),
+            'pruebas' => PayPal::enPruebas(),
+            'avisos' => PayPal::webhookId() !== '',
+            'webhook' => url('/webhooks/paypal'),
+            'cliente' => PayPal::cliente(),
+            'ultimos' => AvisoPago::where('proveedor', 'paypal')->latest('id')->limit(6)->get(),
         ];
     }
 
@@ -65,6 +78,7 @@ class EstadoPagos
             ['hecho' => $bold['llave'], 'texto' => 'Llave de identidad de Bold en el servidor', 'ayuda' => 'BOLD_API_KEY en el archivo .env del servidor (nunca en el chat).', 'enlace' => '/admin/pagos'],
             ['hecho' => $bold['secreta'], 'texto' => 'Llave secreta de Bold (firma de los avisos)', 'ayuda' => 'BOLD_SECRET_KEY en el .env. Sin ella, en producción todo aviso se rechaza.', 'enlace' => '/admin/pagos'],
             ['hecho' => (bool) $bold['ultimoPagoReal'], 'texto' => 'Primer pago real confirmado por Bold', 'ayuda' => 'Una compra pequeña en producción que Bold avise al webhook (y luego se reembolsa).', 'enlace' => '/admin/pagos'],
+            ['hecho' => PayPal::configurado() && ! PayPal::enPruebas() && PayPal::webhookId() !== '', 'texto' => 'PayPal conectado para Estados Unidos', 'ayuda' => 'Con él se pagan los perfiles adicionales, las apps y la renovación desde Estados Unidos.', 'enlace' => '/admin/pagos#paypal'],
             ['hecho' => $correo, 'texto' => 'Correo de salida configurado', 'ayuda' => 'Para enviar el código de activación y los avisos.', 'enlace' => '/admin/correos'],
             ['hecho' => Etiquetas::ids() !== [], 'texto' => 'Al menos un píxel conectado', 'ayuda' => 'Meta, Google o TikTok, para medir y optimizar los anuncios.', 'enlace' => '/admin/pixeles'],
             ['hecho' => Campana::exists(), 'texto' => 'Primer enlace UTM o QR', 'ayuda' => 'Así se sabe qué publicación, anuncio o QR trae cada venta.', 'enlace' => '/admin/campanas'],

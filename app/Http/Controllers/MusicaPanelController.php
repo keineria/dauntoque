@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\MusicaAjustesRequest;
+use App\Models\Market;
 use App\Models\MusicaAjuste;
 use App\Models\Profile;
 use App\Services\Agenda\Agenda;
+use App\Services\AppsPagas;
 use App\Services\Musica\Musica;
+use App\Support\MediosPago;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -24,9 +27,12 @@ class MusicaPanelController extends Controller
             return view('dashboard.musica', ['app' => null, 'precio' => Agenda::precioRenovacion(Profile::activoDe($userId)?->pais, 'musica')]);
         }
         $maestro = Profile::maestroDe($userId)?->nickname;
+        $pais = Profile::activoDe($userId)?->pais;
 
         return view('dashboard.musica', [
             'app' => $app,
+            'renovar' => AppsPagas::porRenovar($app, $pais, Auth::user()),
+            'whatsapp' => Market::where('code', MediosPago::pais($pais))->value('whatsapp'),
             'ajustes' => MusicaAjuste::de($userId),
             'perfil' => $maestro ? Profile::urlPublica($maestro) : null,
         ]);

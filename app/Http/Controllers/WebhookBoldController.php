@@ -9,13 +9,13 @@ use App\Models\Pedido;
 use App\Models\User;
 use App\Services\AvisosPago;
 use App\Services\Bold;
-use App\Services\PaquetesPerfiles;
+use App\Services\Cobros;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Avisos de pago de Bold: compras de tarjetas (pedidos), renovaciones y perfiles adicionales (pagos).
+ * Avisos de pago de Bold: compras de tarjetas (pedidos), renovaciones, perfiles y apps (pagos).
  * Debe responder 200 en menos de 2 s; Bold reintenta y puede repetir avisos, así que
  * lo ya procesado no se vuelve a procesar.
  */
@@ -88,35 +88,13 @@ class WebhookBoldController extends Controller
         }
     }
 
-    /** Renovación de una tarjeta o paquete de perfiles adicionales. */
+    /** Renovación, paquete de perfiles o app: se activa al confirmarse (App\Services\Cobros). */
     private function pago(Pago $pago, ?string $tipo, ?string $pagoId): void
     {
-        $recienPagado = DB::transaction(function () use ($pago, $tipo, $pagoId) {
-            $pago = Pago::whereKey($pago->id)->lockForUpdate()->first();
-            if ($pago->estado === 'pagado') {
-                return false;
-            }
-            if ($tipo === 'SALE_APPROVED') {
-                $pago->update(['estado' => 'pagado', 'pagado_en' => now(), 'pago_proveedor_id' => $pagoId]);
-                if ($pago->concepto === 'renovacion' && $pago->tarjeta) {
-                    $pago->tarjeta->renovar();
-
-                    return true;
-                }
-                if ($total = PaquetesPerfiles::totalDe($pago)) {
-                    PaquetesPerfiles::activar($pago->user_id, $total);
-
-                    return true;
-                }
-            } elseif ($tipo === 'SALE_REJECTED') {
-                $pago->update(['estado' => 'rechazado']);
-            }
-
-            return false;
-        });
-
-        if ($recienPagado) {
-            PaquetesPerfiles::totalDe($pago) ? AvisosPago::perfiles($pago->fresh()) : AvisosPago::renovacion($pago->fresh());
+        if ($tipo === 'SALE_APPROVED') {
+            Cobros::confirmar($pago, $pagoId);
+        } elseif ($tipo === 'SALE_REJECTED') {
+            Pago::whereKey($pago->id)->where('estado', '!=', 'pagado')->update(['estado' => 'rechazado']);
         }
     }
 }

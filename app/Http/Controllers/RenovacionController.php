@@ -1,58 +1,38 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Models\Pago;
 use App\Models\Profile;
 use App\Models\Tarjeta;
-use App\Services\Bold;
-use App\Support\MediosPago;
+use App\Services\Cobros;
 use App\Support\Precios;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
-/** Renovación anual del servicio de la tarjeta con un link de pago de Bold (el aviso llega a WebhookBoldController). */
+/** Renovación anual del servicio de la tarjeta con la pasarela del país (App\Services\Cobros). */
 class RenovacionController extends Controller
 {
-    /** Crea el link de pago de la renovación y lleva al cliente al checkout de Bold. */
-    public function crear(Tarjeta $tarjeta)
+    /** Abre el pago de la renovación y lleva al cliente a la pasarela. */
+    public function crear(Request $request, Tarjeta $tarjeta): RedirectResponse
     {
-        abort_unless($tarjeta->user_id === Auth::id(), 404);
-
-        if (!Bold::configurado()) {
+        $usuario = $request->user();
+        abort_unless($tarjeta->user_id === $usuario->id, 404);
+        $pais = Profile::activoDe($usuario->id)?->pais;
+        if (! Cobros::disponible($pais, $usuario)) {
             return redirect('/dashboard')->with('status', 'Los pagos en línea aún no están activos. Escríbenos por WhatsApp para renovar.');
         }
 
-        $pais = MediosPago::pais(Profile::activoDe(Auth::id())?->pais);
-        $monto = Precios::montoRenovacion($pais, Auth::user());
-        $moneda = Precios::moneda($pais);
-
         try {
-            $link = Bold::crearLink(
-                $monto,
-                $moneda,
-                'Renovación anual DaUnToque · chip ···' . mb_substr($tarjeta->nfc_uid, -6),
-                Auth::user()->email,
-                url('/dashboard?renovacion=1'),
-            );
-        } catch (\Throwable $e) {
-            Log::error('Error creando link de renovación', ['user_id' => Auth::id(), 'tarjeta' => $tarjeta->id, 'error' => $e->getMessage()]);
+            return redirect()->away(Cobros::abrir($usuario, 'renovacion', Precios::montoRenovacion($pais, $usuario), $pais,
+                'Renovación anual DaUnToque · chip ···' . mb_substr($tarjeta->nfc_uid, -6), $tarjeta->id));
+        } catch (Throwable $e) {
+            Log::error('Error abriendo el pago de la renovación', ['user_id' => $usuario->id, 'tarjeta' => $tarjeta->id, 'error' => $e->getMessage()]);
 
             return redirect('/dashboard')->with('status', 'No pudimos abrir el pago. Inténtalo de nuevo en unos minutos.');
         }
-
-        Pago::create([
-            'user_id' => Auth::id(),
-            'tarjeta_id' => $tarjeta->id,
-            'concepto' => 'renovacion',
-            'proveedor' => 'bold',
-            'pais' => $pais,
-            'moneda' => $moneda,
-            'monto' => $monto,
-            'link_id' => $link['id'],
-            'url' => $link['url'],
-        ]);
-
-        return redirect()->away($link['url']);
     }
 }

@@ -14,8 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Bold no envía token CSRF: el webhook se valida con su firma
-        $middleware->validateCsrfTokens(except: ['webhooks/bold', 'etiquetas/visita']);
+        // Bold y PayPal no envían token CSRF: sus avisos se validan con la firma
+        $middleware->validateCsrfTokens(except: ['webhooks/bold', 'webhooks/paypal', 'etiquetas/visita']);
         // Galletas que escribe /etiquetas.js en el navegador (origen de la visita): Laravel no las cifra
         $middleware->encryptCookies(except: ['dt_utm', 'dt_v', 'dt_yo']);
         $middleware->alias(['admin' => \App\Http\Middleware\SoloAdmin::class]);

@@ -15,7 +15,7 @@
         <tr><td><b>Correo</b></td><td>{{ $tarjeta->user->email ?? '' }}</td></tr>
         <tr><td><b>Tarjeta</b></td><td>{{ $chip }}</td></tr>
         <tr><td><b>Vence ahora</b></td><td>{{ $vence }}</td></tr>
-        <tr><td><b>Total</b></td><td>{{ $total }} · Bold {{ $pago->pago_proveedor_id }}</td></tr>
+        <tr><td><b>Total</b></td><td>{{ $total }} · {{ \App\Services\Cobros::nombre($pago->proveedor) }} {{ $pago->pago_proveedor_id }}</td></tr>
     </table>
 @else
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f4ef;padding:24px 12px">

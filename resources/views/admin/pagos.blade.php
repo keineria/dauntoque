@@ -18,7 +18,7 @@
     <div class="ad-dos">
         <section class="dt-panel" aria-labelledby="bold-h">
             <div class="dt-panel-h">
-                <h2 id="bold-h">Bold · Colombia (y USD mientras llega Stripe)</h2>
+                <h2 id="bold-h">Bold · Colombia</h2>
                 <span class="ad-chip {{ $conexion }}">{{ ['ok' => 'Funcionando', 'aviso' => 'Falta el primer pago real', 'mal' => 'Incompleto'][$conexion] }}</span>
             </div>
             <dl style="display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:0;font-size:13.5px">
@@ -57,6 +57,8 @@
             </details>
         </section>
 
+        @include('admin._paypal')
+
         <section class="dt-panel" aria-labelledby="avisos-h">
             <div class="dt-panel-h"><h2 id="avisos-h">Avisos de compras en el sitio</h2></div>
             <p class="dt-sub" style="font-size:13px;line-height:1.6;margin:0 0 12px">
@@ -94,7 +96,7 @@
                 <div class="ad-paso"><span>Pendientes</span><b class="ad-aviso">{{ $fmt($cobros['pendientes']) }}</b><small>abrieron el pago y no terminaron</small></div>
                 <div class="ad-paso"><span>Rechazadas</span><b class="ad-mal">{{ $fmt($cobros['rechazados']) }}</b><small><a href="/admin/carritos#declinados" style="color:var(--link)">ver en Carritos</a></small></div>
                 <div class="ad-paso"><span>Aprobación</span><b>{{ $cobros['aprobacion'] !== null ? $cobros['aprobacion'] . ' %' : '—' }}</b><small>pagadas sobre pagadas + rechazadas</small></div>
-                <div class="ad-paso"><span>Renovaciones</span><b>{{ $fmt($cobros['renovacionesPagadas']) }}</b><small>{{ $fmt($cobros['renovacionesPendientes']) }} pendientes</small></div>
+                <div class="ad-paso"><span>Renovaciones y adicionales</span><b>{{ $fmt($cobros['renovacionesPagadas']) }}</b><small>{{ $fmt($cobros['renovacionesPendientes']) }} pendientes</small></div>
             </div>
         </section>
 
@@ -135,10 +137,5 @@
                 @endif
             </section>
         </div>
-
-        <section class="dt-panel" aria-labelledby="stripe-h">
-            <div class="dt-panel-h"><h2 id="stripe-h">Stripe · Estados Unidos</h2><span class="ad-chip neutro">Próximamente</span></div>
-            <p class="dt-sub" style="margin:0">Se conecta cuando esté lista la LLC con Stripe Atlas. Mientras tanto, los clientes de Estados Unidos pagan en dólares con Bold. Cuando llegue, aparecerá aquí con el mismo estado de conexión, avisos y cobros.</p>
-        </section>
     </div>
 @endsection

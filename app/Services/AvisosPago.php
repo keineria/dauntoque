@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Mail\AdicionalActivado;
 use App\Mail\PedidoConfirmado;
 use App\Mail\PedidoNuevo;
-use App\Mail\PerfilesActivados;
 use App\Mail\RenovacionConfirmada;
 use App\Models\Pago;
 use App\Models\Pedido;
@@ -49,18 +49,21 @@ class AvisosPago
         }
     }
 
-    /** Paquete de perfiles pagado: comprobante al cliente y aviso interno. */
-    public static function perfiles(Pago $pago): void
+    /** Cobro confirmado (renovación, paquete de perfiles o app): comprobante al cliente y aviso interno. */
+    public static function cobro(Pago $pago): void
     {
-        $cliente = User::find($pago->user_id);
-        $paquete = $cliente ? PaquetesPerfiles::vigente($cliente->id) : null;
-        if (! $paquete) {
+        if ($pago->concepto === 'renovacion') {
+            self::renovacion($pago);
+
             return;
         }
-        $total = PaquetesPerfiles::totalDe($pago) ?? $paquete['total'];
-        self::enviar($cliente->email, new PerfilesActivados($pago, $cliente, $total, $paquete['vence']), ['pago' => $pago->id]);
+        $cliente = User::find($pago->user_id);
+        if (! $cliente) {
+            return;
+        }
+        self::enviar($cliente->email, new AdicionalActivado($pago, $cliente), ['pago' => $pago->id]);
         if ($aviso = config('pedidos.aviso_correo')) {
-            self::enviar($aviso, new PerfilesActivados($pago, $cliente, $total, $paquete['vence'], interno: true), ['pago' => $pago->id, 'interno' => true]);
+            self::enviar($aviso, new AdicionalActivado($pago, $cliente, interno: true), ['pago' => $pago->id, 'interno' => true]);
         }
     }
 

@@ -17,7 +17,7 @@
     </div>
 
     @if(request()->boolean('renovacion'))
-        <div class="dt-panel" role="status" style="margin-bottom:18px">Recibimos tu pago. Cuando Bold lo confirme, tu nuevo año aparece aquí (puede tardar unos minutos).</div>
+        <div class="dt-panel" role="status" style="margin-bottom:18px">Recibimos tu pago. Cuando se confirme, tu nuevo año aparece aquí (puede tardar unos minutos).</div>
     @endif
 
     <style>

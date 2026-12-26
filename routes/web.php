@@ -27,6 +27,12 @@ Route::get('/activar/{hash}', [App\Http\Controllers\NfcController::class, 'vincu
 
 // Avisos de pago de Bold (firmados con x-bold-signature; sin CSRF, ver bootstrap/app.php)
 Route::post('/webhooks/bold', App\Http\Controllers\WebhookBoldController::class);
+// PayPal (Estados Unidos): avisos firmados y regreso del cliente. Sin sesión obligatoria: el pago se confirma aunque haya vencido
+Route::controller(App\Http\Controllers\PagoPayPalController::class)->group(function () {
+    Route::post('/webhooks/paypal', 'aviso');
+    Route::get('/pagos/paypal/volver', 'volver')->middleware('throttle:20,1');
+    Route::get('/pagos/paypal/cancelar', 'cancelar')->middleware('throttle:20,1');
+});
 
 // Centro de mando: píxeles conectados (/etiquetas.js) y medición propia de visitas del sitio de ventas.
 // Sin sesión ni galletas de Laravel: así Cloudflare puede guardar el script en caché y las visitas no crean sesiones.
@@ -187,6 +193,7 @@ Route::middleware(['auth'])->group(function () {
         // Centro de mando: pagos y marketing
         Route::get('/pagos', [App\Http\Controllers\AdminPagosController::class, 'index']);
         Route::post('/pagos/probar-bold', [App\Http\Controllers\AdminPagosController::class, 'probarBold'])->middleware('throttle:6,1');
+        Route::post('/pagos/paypal', [App\Http\Controllers\AdminPagosController::class, 'conectarPayPal'])->middleware('throttle:6,1');
         Route::post('/pagos/avisos-compras', [App\Http\Controllers\AdminPagosController::class, 'avisosCompras']);
         Route::controller(App\Http\Controllers\AdminMarketingController::class)->group(function () {
             Route::get('/pixeles', 'pixeles');
@@ -204,8 +211,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/chips/{chip}/reenviar', [App\Http\Controllers\AdminChipsController::class, 'reenviar'])->middleware('throttle:10,1');
         Route::delete('/chips/{chip}', [App\Http\Controllers\AdminChipsController::class, 'eliminar']);
     });
-    // Paquetes de 3 y 5 perfiles (el pago lo confirma el webhook de Bold)
+    // Paquetes de 3 y 5 perfiles y renovación de apps: Bold en Colombia, PayPal en Estados Unidos
     Route::post('/dashboard/perfiles/paquetes', [App\Http\Controllers\PaquetesPerfilesController::class, 'comprar'])->middleware('throttle:10,1');
+    Route::post('/dashboard/apps/{app}/renovar', App\Http\Controllers\RenovarAppController::class)->whereIn('app', array_keys(App\Services\AppsPagas::NOMBRES))->middleware('throttle:10,1');
     Route::post('/renovar/{tarjeta}', [App\Http\Controllers\RenovacionController::class, 'crear']);
     Route::post('/api/ia/generar-bio', [App\Http\Controllers\ProfileController::class, 'generarBioIA'])->middleware('throttle:20,1');
 

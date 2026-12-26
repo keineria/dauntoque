@@ -40,6 +40,14 @@
             @endif
         </div>
 
+        @include('dashboard.partials.pago-app')
+        @if($renovar)
+            <section class="dt-panel" style="margin-bottom:18px;border-color:rgba(245,158,11,.45);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
+                <span>{{ $app->vigente() ? 'Música vence el ' . $app->vence_en->format('d/m/Y') . '.' : 'Música venció y ya no se muestra en tu perfil.' }}</span>
+                @include('dashboard.partials.renovar-app', ['r' => $renovar])
+            </section>
+        @endif
+
         <div class="mu-grid" style="display:grid;gap:18px;align-items:start">
             <section class="dt-panel" style="margin:0">
                 <div class="dt-panel-h"><h2>En tu perfil</h2></div>

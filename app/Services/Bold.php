@@ -16,6 +16,12 @@ class Bold
         return filled(config('services.bold.api_key'));
     }
 
+    /** Sin llave secreta (o aceptando firma vacía) Bold está en modo de pruebas: no avisa los pagos y nada se activaría. */
+    public static function enPruebas(): bool
+    {
+        return blank(config('services.bold.secret')) || config('services.bold.firma_vacia');
+    }
+
     /**
      * Crea un link de pago de monto cerrado. Devuelve ['id' => 'LNK_...', 'url' => 'https://checkout.bold.co/...'].
      * Bold acepta montos en COP o USD; los USD los cobra en pesos con la TRM del día.
